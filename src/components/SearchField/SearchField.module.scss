@@ -61,6 +61,11 @@
     &:hover {
       color: var(--cl-main);
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--cl-main);
+      outline-offset: 2px;
+    }
   }
 
   &__results {
@@ -107,5 +112,15 @@
     line-height: 1.5rem;
     font-weight: 700;
     color: var(--cl-content-secondary);
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    color: var(--cl-warning);
+    text-align: center;
   }
 }

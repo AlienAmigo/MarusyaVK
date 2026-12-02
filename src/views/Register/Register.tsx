@@ -1,5 +1,5 @@
 // src/views/Register.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -26,6 +26,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
   const location = useLocation();
   const postAuthRedirect = getPostAuthRedirect(location.state);
   const { register, isAuthenticated, isLoading, error, clearError } = useAuth();
+  const submittingRef = useRef(false);
+  const errorId = 'register-error';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -76,9 +78,11 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
   const handleOnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm()) {
+    if (submittingRef.current || !validateForm()) {
       return;
     }
+
+    submittingRef.current = true;
 
     try {
       await register({
@@ -91,6 +95,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
       // Навигация произойдет автоматически благодаря useEffect
     } catch {
       // Ошибка обрабатывается в slice
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -105,9 +111,10 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
           onSubmit={handleOnSubmit}
           className={st.Register__form}
           aria-label={'Форма регистрации'}
+          aria-busy={isLoading}
         >
           {displayError && (
-            <div className={st.Register__error} role="alert">
+            <div id={errorId} className={st.Register__error} role="alert">
               {displayError}
             </div>
           )}
@@ -123,6 +130,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Электронная почта'}
             aria-label={'Поле ввода электронной почты'}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             disabled={isLoading}
           />
           <CustomInput
@@ -136,6 +145,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Имя'}
             aria-label={'Поле ввода имени'}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             disabled={isLoading}
           />
           <CustomInput
@@ -149,6 +160,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Фамилия'}
             aria-label={'Поле ввода фамилии'}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             disabled={isLoading}
           />
           <CustomInput
@@ -162,6 +175,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Пароль'}
             aria-label={'Поле ввода пароля'}
+            aria-invalid={Boolean(error || validationError)}
+            aria-describedby={displayError ? errorId : undefined}
             disabled={isLoading}
           />
           <CustomInput
@@ -175,6 +190,8 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Подтвердите пароль'}
             aria-label={'Поле подтверждения пароля'}
+            aria-invalid={Boolean(error || validationError)}
+            aria-describedby={displayError ? errorId : undefined}
             disabled={isLoading}
           />
           <Button

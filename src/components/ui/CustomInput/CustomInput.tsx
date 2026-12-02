@@ -16,9 +16,11 @@ export interface ICustomInputProps extends React.HTMLProps<HTMLInputElement> {
 }
 
 export const CustomInput: React.FC<ICustomInputProps> = props => {
-  const { className, icon, errorMsg, ...inputProps } = props; // Исправлено здесь
+  const { className, icon, errorMsg, ...inputProps } = props;
+  const hasError =
+    Boolean(errorMsg) || props['aria-invalid'] === true || props['aria-invalid'] === 'true';
 
-  const classes = classNames(st.CustomInput, /*{[st['CustomInput--error']]: },*/ className);
+  const classes = classNames(st.CustomInput, { [st['CustomInput--error']]: hasError }, className);
 
   const iconElement: { [key in CustomInputIconEnum]: React.ReactNode } = {
     [CustomInputIconEnum.EMAIL]: <MailImg />,
@@ -29,7 +31,7 @@ export const CustomInput: React.FC<ICustomInputProps> = props => {
   return (
     <div className={classes}>
       <label className={st.CustomInput__label} htmlFor={props.id}>
-        <span className={st.CustomInput__icon}>{(icon && iconElement?.[icon]) || '4234'}</span>
+        <span className={st.CustomInput__icon}>{icon && iconElement[icon]}</span>
         <input className={st.CustomInput__input} {...inputProps} />
       </label>
 

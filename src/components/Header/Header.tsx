@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { NavLink } from 'react-router-dom';
@@ -21,6 +21,7 @@ export interface IHeader {
 export const Header: React.FC<IHeader> = ({ className }) => {
   const { isAuthenticated, user } = useAuth();
   const [searchFieldMobileVisible, setSearchFieldMobileVisible] = useState<boolean>(false);
+  const searchToggleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const classes = classNames('container', st.Header, className);
 
@@ -36,10 +37,7 @@ export const Header: React.FC<IHeader> = ({ className }) => {
     [st['Header__nav-item-icon--active']]: searchFieldMobileVisible,
   });
 
-  const toggleSearchField = () =>
-    searchFieldMobileVisible
-      ? setSearchFieldMobileVisible(false)
-      : setSearchFieldMobileVisible(true);
+  const toggleSearchField = () => setSearchFieldMobileVisible(value => !value);
 
   const handleProfileClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (location.pathname.startsWith(routesEnum.PROFILE)) {
@@ -66,15 +64,21 @@ export const Header: React.FC<IHeader> = ({ className }) => {
             </NavLink>
           </li>
           <button
+            ref={searchToggleButtonRef}
             className={toggleSearchFieldBtnClasses}
             type={'button'}
             onClick={toggleSearchField}
+            aria-label={searchFieldMobileVisible ? 'Закрыть поиск' : 'Открыть поиск'}
+            aria-expanded={searchFieldMobileVisible}
+            aria-controls="movie-search"
           >
             <SearchImg />
           </button>
           <SearchField
+            id="movie-search"
             className={searchFieldClasses}
             toggleSearchField={() => setSearchFieldMobileVisible(false)}
+            toggleButtonRef={searchToggleButtonRef}
           />
           <li className={st['Header__nav-item']}>
             {isAuthenticated ? (

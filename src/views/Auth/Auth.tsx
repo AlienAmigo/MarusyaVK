@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -24,6 +24,8 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
   const location = useLocation();
   const postAuthRedirect = getPostAuthRedirect(location.state);
   const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
+  const submittingRef = useRef(false);
+  const errorId = 'auth-error';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -54,11 +56,16 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
   const handleOnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+
     try {
       await login(formData).unwrap();
       // Навигация произойдет автоматически благодаря useEffect
     } catch {
       // Ошибка обрабатывается в slice
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -71,9 +78,10 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
           onSubmit={handleOnSubmit}
           className={st.Auth__form}
           aria-label={'Форма входа'}
+          aria-busy={isLoading}
         >
           {error && (
-            <div className={st.Auth__error} role="alert">
+            <div id={errorId} className={st.Auth__error} role="alert">
               {error}
             </div>
           )}
@@ -89,6 +97,8 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Электронная почта'}
             aria-label={'Поле ввода электронной почты'}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             disabled={isLoading}
           />
           <CustomInput
@@ -102,6 +112,8 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
             onChange={handleInputChange}
             placeholder={'Пароль'}
             aria-label={'Поле ввода пароля'}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             disabled={isLoading}
           />
           <Button

@@ -13,8 +13,14 @@
   color: var(--cl-white);
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &--active {
     border-color: var(--cl-content-disabled);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cl-main);
+    outline-offset: 2px;
   }
 
   @include mx.vp-992 {

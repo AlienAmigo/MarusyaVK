@@ -44,6 +44,8 @@ export const MovieDetails: React.FC<IMovieDetailsProps> = props => {
   } = props;
 
   const [showTrailerModal, setShowTrailerModal] = useState<boolean>(false);
+  const trailerId = trailerYouTubeId?.trim();
+  const hasTrailer = Boolean(trailerId);
 
   const navigate = useNavigate();
 
@@ -85,8 +87,10 @@ export const MovieDetails: React.FC<IMovieDetailsProps> = props => {
             className={st['MovieDetails__trailer-btn']}
             variant={VariantEnum.SECONDARY}
             onClick={handleOnShowTrailer}
+            disabled={!hasTrailer}
+            title={!hasTrailer ? 'Трейлер недоступен' : undefined}
           >
-            Трейлер
+            {hasTrailer ? 'Трейлер' : 'Трейлер недоступен'}
           </Button>
           {onRefresh && (
             <Button variant={VariantEnum.QUATERNARY} onClick={handleOnShowFilmDetails}>
@@ -113,8 +117,12 @@ export const MovieDetails: React.FC<IMovieDetailsProps> = props => {
           src={backdropUrl || posterUrl}
         />
       </div>
-      {showTrailerModal && trailerYouTubeId && (
-        <TrailerModal youTubeId={trailerYouTubeId} closeModal={handleOnCloseTrailer} />
+      {showTrailerModal && trailerId && (
+        <TrailerModal
+          youTubeId={trailerId}
+          movieTitle={titleText || title}
+          closeModal={handleOnCloseTrailer}
+        />
       )}
     </section>
   );

@@ -48,4 +48,20 @@ describe('axiosInstance authentication errors', () => {
     await expect(authService.checkAuth()).resolves.toBeNull();
     expect(requestCount).toBe(1);
   });
+
+  it('propagates profile server errors instead of treating them as anonymous access', async () => {
+    server.use(
+      http.get(`${BASE_URL}${PROFILE_URL}`, () => {
+        return HttpResponse.json({ message: 'Service unavailable' }, { status: 503 });
+      })
+    );
+
+    await expect(authService.checkAuth()).rejects.toMatchObject({ response: { status: 503 } });
+  });
+
+  it('propagates profile network failures', async () => {
+    server.use(http.get(`${BASE_URL}${PROFILE_URL}`, () => HttpResponse.error()));
+
+    await expect(authService.checkAuth()).rejects.toThrow();
+  });
 });

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '@hooks/api/useAuth';
+import { Button } from '@components/ui/Button';
 import { Loader } from '@components/ui/Loader';
+import { useAuth } from '@hooks/api/useAuth';
 import { routesEnum } from '@/routes';
 
 interface ProtectedRouteProps {
@@ -9,15 +10,30 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, authChecked } = useAuth();
+  const { isAuthenticated, authChecked, authCheckError, checkAuth } = useAuth();
   const location = useLocation();
 
   if (!authChecked) {
     return <Loader center />;
   }
 
+  if (authCheckError) {
+    return (
+      <section role="alert">
+        <h1>Не удалось проверить авторизацию</h1>
+        <p>{authCheckError}</p>
+        <Button
+          onClick={() => {
+            void checkAuth();
+          }}
+        >
+          Повторить
+        </Button>
+      </section>
+    );
+  }
+
   if (!isAuthenticated) {
-    // Перенаправляем на страницу авторизации, сохраняя текущий путь для возврата
     return <Navigate to={routesEnum.AUTH} state={{ from: location }} replace />;
   }
 

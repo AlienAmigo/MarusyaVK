@@ -9,7 +9,13 @@ export interface AuthState {
   isLoading: boolean;
   authChecked: boolean;
   error: string | null;
+  authCheckError: string | null;
   favorites: number[];
+}
+
+interface AuthCheckThunkConfig {
+  state: { auth: AuthState };
+  rejectValue: string;
 }
 
 const initialState: AuthState = {
@@ -18,6 +24,7 @@ const initialState: AuthState = {
   isLoading: false,
   authChecked: false,
   error: null,
+  authCheckError: null,
   favorites: [],
 };
 
@@ -54,9 +61,21 @@ export const logout = createAsyncThunk<void, void, { rejectValue: string }>(
   }
 );
 
-export const checkAuth = createAsyncThunk<User | null, void>('auth/checkAuth', async () => {
-  return authService.checkAuth();
-});
+export const checkAuth = createAsyncThunk<User | null, void, AuthCheckThunkConfig>(
+  'auth/checkAuth',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await authService.checkAuth();
+    } catch (error: unknown) {
+      return rejectWithValue(
+        getApiErrorMessage(error, 'Не удалось проверить авторизацию. Повторите попытку.')
+      );
+    }
+  },
+  {
+    condition: (_, { getState }) => !getState().auth.isLoading,
+  }
+);
 
 const authSlice = createSlice({
   name: 'auth',
@@ -92,6 +111,7 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.authChecked = true;
         state.error = null;
+        state.authCheckError = null;
         state.favorites = action.payload.favorites;
       })
       .addCase(login.rejected, (state, action) => {
@@ -112,6 +132,7 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.authChecked = true;
         state.error = null;
+        state.authCheckError = null;
         state.favorites = action.payload.favorites;
       })
       .addCase(register.rejected, (state, action) => {
@@ -137,21 +158,20 @@ const authSlice = createSlice({
       })
       .addCase(checkAuth.pending, state => {
         state.isLoading = true;
+        state.authCheckError = null;
       })
       .addCase(checkAuth.fulfilled, (state, action) => {
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthenticated = !!action.payload;
         state.authChecked = true;
-        state.error = null;
+        state.authCheckError = null;
         state.favorites = action.payload?.favorites ?? [];
       })
-      .addCase(checkAuth.rejected, state => {
+      .addCase(checkAuth.rejected, (state, action) => {
         state.isLoading = false;
-        state.user = null;
-        state.isAuthenticated = false;
         state.authChecked = true;
-        state.favorites = [];
+        state.authCheckError = action.payload ?? 'Не удалось проверить авторизацию';
       });
   },
 });

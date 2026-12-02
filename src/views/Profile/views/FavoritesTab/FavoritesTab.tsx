@@ -20,7 +20,9 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
   const classes = classNames(st.FavoritesTab, className);
 
   const dispatch = useDispatch<AppDispatch>();
-  const { items, isLoading } = useSelector((state: RootState) => state.favorites);
+  const { items, isLoading, pendingIds, itemErrors } = useSelector(
+    (state: RootState) => state.favorites
+  );
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
@@ -34,11 +36,7 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
   }, [dispatch, isAuthenticated]);
 
   const handleRemoveFromFavorites = (movieId: number) => {
-    dispatch(removeFromFavorites(movieId))
-      .unwrap()
-      .then(() => {
-        dispatch(fetchFavorites());
-      });
+    void dispatch(removeFromFavorites(movieId));
   };
 
   return (
@@ -47,17 +45,35 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
         <Loader stretch />
       ) : (
         <ul className={st.FavoritesTab__wrapper}>
-          {items.map(item => (
-            <li key={item.title} className={st.FavoritesTab__item}>
-              <MovieCard {...item} />
-              <button
-                className={st['FavoritesTab__remove-btn']}
-                onClick={() => handleRemoveFromFavorites(item.id)}
-              >
-                <CrossImg />
-              </button>
-            </li>
-          ))}
+          {items.map(item => {
+            const isPending = pendingIds.includes(item.id);
+            const error = itemErrors[item.id];
+            const errorId = `favorite-error-${item.id}`;
+
+            return (
+              <li key={item.id} className={st.FavoritesTab__item}>
+                <MovieCard {...item} alt={item.title} />
+                <button
+                  type="button"
+                  className={classNames(st['FavoritesTab__remove-btn'], {
+                    [st['FavoritesTab__remove-btn--pending']]: isPending,
+                  })}
+                  onClick={() => handleRemoveFromFavorites(item.id)}
+                  disabled={isPending}
+                  aria-busy={isPending}
+                  aria-label={`Удалить "${item.title}" из избранного`}
+                  aria-describedby={error ? errorId : undefined}
+                >
+                  {isPending ? <span aria-hidden="true">…</span> : <CrossImg />}
+                </button>
+                {error && (
+                  <p id={errorId} className={st.FavoritesTab__error} role="alert">
+                    {error}
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

@@ -1,11 +1,12 @@
 import React, { lazy } from 'react';
 import classNames from 'classnames';
 
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useMatch, useNavigate } from 'react-router-dom';
 
 import { PageTitle } from '@components/ui/PageTitle';
 import { SuspenseElement } from '@components/SuspenseElement';
 import { ProtectedRoute } from '@components/ProtectedRoute';
+import Page404 from '@views/Page404';
 
 import FavoriteImg from './assets/favorite.svg?react';
 import UserImg from './assets/user.svg?react';
@@ -22,24 +23,15 @@ const FavoritesTab = lazy(() => import('./views/FavoritesTab'));
 const SettingsTab = lazy(() => import('./views/SettingsTab'));
 
 const Profile: React.FC<IProfile> = ({ className }) => {
-  const location = useLocation();
   const navigate = useNavigate();
 
   const classes = classNames(st.Profile, className);
 
-  const isFavoritesActive =
-    location.pathname.endsWith(routesEnum.FAVORITES) ||
-    location.pathname === routesEnum.PROFILE ||
-    !location.pathname.endsWith(routesEnum.SETTINGS);
-
-  const isSettingsActive = location.pathname.endsWith(routesEnum.SETTINGS);
+  const isFavoritesActive = Boolean(useMatch(routesEnum.FAVORITES));
+  const isSettingsActive = Boolean(useMatch(routesEnum.SETTINGS));
 
   const handleTabClick = (tab: profileRoutesEnum) => {
-    if (tab === profileRoutesEnum.FAVORITES) {
-      navigate(routesEnum.SETTINGS);
-    } else {
-      navigate(routesEnum.FAVORITES);
-    }
+    navigate(`${routesEnum.PROFILE}${tab}`);
   };
 
   return (
@@ -51,7 +43,7 @@ const Profile: React.FC<IProfile> = ({ className }) => {
           className={classNames(st.Profile__tab, {
             [st['Profile__tab--active']]: isFavoritesActive,
           })}
-          onClick={() => handleTabClick(profileRoutesEnum.SETTINGS)}
+          onClick={() => handleTabClick(profileRoutesEnum.FAVORITES)}
         >
           <FavoriteImg />
           <span className={st['Profile__tab-text']}>Избранные фильмы</span>
@@ -62,7 +54,7 @@ const Profile: React.FC<IProfile> = ({ className }) => {
         <button
           type={'button'}
           className={classNames(st.Profile__tab, isSettingsActive && st['Profile__tab--active'])}
-          onClick={() => handleTabClick(profileRoutesEnum.FAVORITES)}
+          onClick={() => handleTabClick(profileRoutesEnum.SETTINGS)}
         >
           <UserImg />
           <span className={st['Profile__tab-text']}>Настройка аккаунта</span>
@@ -91,6 +83,7 @@ const Profile: React.FC<IProfile> = ({ className }) => {
             )}
           />
           <Route path="/" element={<Navigate to={routesEnum.FAVORITES} replace />} />
+          <Route path="*" element={<Page404 />} />
         </Routes>
       </div>
     </div>

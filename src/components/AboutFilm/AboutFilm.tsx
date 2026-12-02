@@ -7,7 +7,7 @@ import type { IMovie } from '@/types';
 
 import st from './AboutFilm.module.scss';
 
-export interface IAboutFilmProps extends IMovie {
+export interface IAboutFilmProps extends Partial<IMovie> {
   className?: string;
 }
 

@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import { configureStore } from '@reduxjs/toolkit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import authReducer from '@store/slices/authSlice';
+import favoritesReducer from '@store/slices/favoritesSlice';
+import type { User } from '@services/authService';
+import FavoritesTab from './FavoritesTab';
+
+const { getMock, deleteMock } = vi.hoisted(() => ({
+  getMock: vi.fn(),
+  deleteMock: vi.fn(),
+}));
+
+vi.mock('@services/axiosInstance', () => ({
+  default: { get: getMock, delete: deleteMock },
+}));
+
+interface IDeferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}
+
+const createDeferred = <T,>(): IDeferred<T> => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(promiseResolve => {
+    resolve = promiseResolve;
+  });
+
+  return { promise, resolve };
+};
+
+const user: User = {
+  id: 1,
+  email: 'user@example.com',
+  name: 'Test',
+  surname: 'User',
+  favorites: [1, 2],
+};
+
+const createMovie = (id: number) => ({
+  id,
+  title: `Movie ${id}`,
+  posterUrl: `/${id}.jpg`,
+});
+
+const renderFavorites = () => {
+  const initialAuthState = authReducer(undefined, { type: 'test/init' });
+  const store = configureStore({
+    reducer: { auth: authReducer, favorites: favoritesReducer },
+    preloadedState: {
+      auth: {
+        ...initialAuthState,
+        user,
+        isAuthenticated: true,
+        authChecked: true,
+        favorites: user.favorites,
+      },
+    },
+  });
+
+  render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <FavoritesTab />
+      </MemoryRouter>
+    </Provider>
+  );
+
+  return store;
+};
+
+afterEach(() => {
+  cleanup();
+  getMock.mockReset();
+  deleteMock.mockReset();
+});
+
+describe('FavoritesTab item mutations', () => {
+  it('keeps other items available and removes only the target without refetching', async () => {
+    const removal = createDeferred<{ data: Record<string, never> }>();
+    getMock.mockResolvedValue({ data: [createMovie(1), createMovie(2)] });
+    deleteMock.mockReturnValue(removal.promise);
+    const store = renderFavorites();
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Movie 1' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Movie 2' })).toBeTruthy();
+    });
+
+    const firstRemoveButton = screen.getByRole('button', {
+      name: 'Удалить "Movie 1" из избранного',
+    });
+    const secondRemoveButton = screen.getByRole('button', {
+      name: 'Удалить "Movie 2" из избранного',
+    });
+
+    fireEvent.click(firstRemoveButton);
+
+    expect(firstRemoveButton).toHaveProperty('disabled', true);
+    expect(firstRemoveButton.getAttribute('aria-busy')).toBe('true');
+    expect(secondRemoveButton).toHaveProperty('disabled', false);
+    expect(screen.getByRole('link', { name: 'Movie 1' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Movie 2' })).toBeTruthy();
+
+    removal.resolve({ data: {} });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Movie 1' })).toBeNull();
+    });
+
+    expect(screen.getByRole('link', { name: 'Movie 2' })).toBeTruthy();
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(deleteMock).toHaveBeenCalledTimes(1);
+    expect(store.getState().auth.favorites).toEqual([2]);
+    expect(store.getState().favorites.pendingIds).toEqual([]);
+  });
+
+  it('shows a local error and preserves the item after failed removal', async () => {
+    getMock.mockResolvedValue({ data: [createMovie(1)] });
+    deleteMock.mockRejectedValue(new Error('Network error'));
+    renderFavorites();
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Movie 1' })).toBeTruthy();
+    });
+
+    const removeButton = screen.getByRole('button', {
+      name: 'Удалить "Movie 1" из избранного',
+    });
+    fireEvent.click(removeButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Ошибка удаления из избранного');
+    });
+
+    expect(screen.getByRole('link', { name: 'Movie 1' })).toBeTruthy();
+    expect(removeButton).toHaveProperty('disabled', false);
+    expect(removeButton.getAttribute('aria-describedby')).toBe('favorite-error-1');
+    expect(getMock).toHaveBeenCalledTimes(1);
+  });
+});

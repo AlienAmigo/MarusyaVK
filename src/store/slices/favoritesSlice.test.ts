@@ -9,6 +9,7 @@ import authReducer, { checkAuth, login, logout, register } from './authSlice';
 import favoritesReducer, {
   addToFavorites,
   fetchFavorites,
+  removeFromFavorites,
   type FavoritesState,
 } from './favoritesSlice';
 
@@ -45,7 +46,10 @@ const createPopulatedState = (): FavoritesState => ({
   items: [createMovie(1)],
   isLoading: false,
   error: null,
-  activeRequestId: null,
+  activeFetchRequestId: null,
+  pendingIds: [],
+  itemErrors: {},
+  mutationRequestIds: {},
 });
 
 describe('favorites account isolation', () => {
@@ -85,6 +89,9 @@ describe('favorites account isolation', () => {
     expect(state.items).toEqual([]);
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
+    expect(state.pendingIds).toEqual([]);
+    expect(state.itemErrors).toEqual({});
+    expect(state.mutationRequestIds).toEqual({});
   });
 
   it('ignores a stale favorites response after logout', () => {
@@ -100,7 +107,7 @@ describe('favorites account isolation', () => {
 
     expect(state.items).toEqual([]);
     expect(state.isLoading).toBe(false);
-    expect(state.activeRequestId).toBeNull();
+    expect(state.activeFetchRequestId).toBeNull();
   });
 
   it('accepts only the latest favorites response', () => {
@@ -124,6 +131,45 @@ describe('favorites account isolation', () => {
 
     expect(state.items.map(item => item.id)).toEqual([2]);
     expect(state.isLoading).toBe(false);
+  });
+
+  it('tracks pending and errors independently for each movie', () => {
+    let state = favoritesReducer(createPopulatedState(), addToFavorites.pending('add-request', 2));
+    state = favoritesReducer(state, removeFromFavorites.pending('remove-request', 1));
+
+    expect(state.pendingIds).toEqual([2, 1]);
+    expect(state.isLoading).toBe(false);
+
+    state = favoritesReducer(state, addToFavorites.fulfilled(createMovie(2), 'add-request', 2));
+
+    expect(state.items.map(item => item.id)).toEqual([1, 2]);
+    expect(state.pendingIds).toEqual([1]);
+
+    state = favoritesReducer(
+      state,
+      removeFromFavorites.rejected(null, 'remove-request', 1, 'Remove error')
+    );
+
+    expect(state.items.map(item => item.id)).toEqual([1, 2]);
+    expect(state.pendingIds).toEqual([]);
+    expect(state.itemErrors[1]).toBe('Remove error');
+  });
+
+  it('accepts only the latest mutation for the same movie', () => {
+    let state = favoritesReducer(
+      createPopulatedState(),
+      removeFromFavorites.pending('first-request', 1)
+    );
+    state = favoritesReducer(state, removeFromFavorites.pending('second-request', 1));
+    state = favoritesReducer(state, removeFromFavorites.fulfilled(1, 'first-request', 1));
+
+    expect(state.items.map(item => item.id)).toEqual([1]);
+    expect(state.pendingIds).toEqual([1]);
+
+    state = favoritesReducer(state, removeFromFavorites.fulfilled(1, 'second-request', 1));
+
+    expect(state.items).toEqual([]);
+    expect(state.pendingIds).toEqual([]);
   });
 
   it('ignores a stale favorite mutation after logout', () => {
@@ -194,6 +240,8 @@ describe('favorites request ownership', () => {
     expect(store.getState().auth.user).toBeNull();
     expect(store.getState().auth.favorites).toEqual([]);
     expect(store.getState().favorites.items).toEqual([]);
-    expect(store.getState().favorites.activeRequestId).toBeNull();
+    expect(store.getState().favorites.activeFetchRequestId).toBeNull();
+    expect(store.getState().favorites.pendingIds).toEqual([]);
+    expect(store.getState().favorites.mutationRequestIds).toEqual({});
   });
 });

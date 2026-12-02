@@ -1,8 +1,6 @@
 @use '@scss/mixins' as mx;
 
 .FavoritesTab {
-  $root: &;
-
   display: flex;
   flex: 1;
 
@@ -27,15 +25,9 @@
 
   &__item {
     display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
     position: relative;
-
-    &:hover {
-      #{$root}__remove-btn {
-        display: flex;
-        opacity: 1;
-        cursor: pointer;
-      }
-    }
   }
 
   &__remove-btn {
@@ -50,14 +42,28 @@
     background-color: var(--cl-bg-primary);
     border-radius: 50%;
     border: none;
-    outline: 0;
-    opacity: 0;
+    opacity: 1;
+    cursor: pointer;
 
     &:hover {
-      display: flex;
       color: var(--cl-main);
-      opacity: 1;
-      cursor: pointer;
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--cl-main);
+      outline-offset: 2px;
+    }
+
+    &--pending {
+      cursor: wait;
+      opacity: 0.7;
+    }
+  }
+
+  &__error {
+    max-width: var(--movie-card-width-sm);
+    color: var(--cl-warning);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 }

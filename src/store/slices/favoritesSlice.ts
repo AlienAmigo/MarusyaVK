@@ -9,7 +9,10 @@ export interface FavoritesState {
   items: IMovie[];
   isLoading: boolean;
   error: string | null;
-  activeRequestId: string | null;
+  activeFetchRequestId: string | null;
+  pendingIds: number[];
+  itemErrors: Record<number, string>;
+  mutationRequestIds: Record<number, string>;
 }
 
 interface FavoritesThunkConfig {
@@ -21,14 +24,34 @@ const initialState: FavoritesState = {
   items: [],
   isLoading: false,
   error: null,
-  activeRequestId: null,
+  activeFetchRequestId: null,
+  pendingIds: [],
+  itemErrors: {},
+  mutationRequestIds: {},
 };
 
 const resetFavorites = (state: FavoritesState) => {
   state.items = [];
   state.isLoading = false;
   state.error = null;
-  state.activeRequestId = null;
+  state.activeFetchRequestId = null;
+  state.pendingIds = [];
+  state.itemErrors = {};
+  state.mutationRequestIds = {};
+};
+
+const startMutation = (state: FavoritesState, movieId: number, requestId: string) => {
+  if (!state.pendingIds.includes(movieId)) {
+    state.pendingIds.push(movieId);
+  }
+
+  state.mutationRequestIds[movieId] = requestId;
+  delete state.itemErrors[movieId];
+};
+
+const finishMutation = (state: FavoritesState, movieId: number) => {
+  state.pendingIds = state.pendingIds.filter(id => id !== movieId);
+  delete state.mutationRequestIds[movieId];
 };
 
 export const fetchFavorites = createAsyncThunk<IMovie[], void, FavoritesThunkConfig>(
@@ -62,7 +85,7 @@ export const addToFavorites = createAsyncThunk<IMovie, number, FavoritesThunkCon
       if (
         !signal.aborted &&
         accountId !== undefined &&
-        getState().favorites.activeRequestId === requestId &&
+        getState().favorites.mutationRequestIds[movieId] === requestId &&
         getState().auth.isAuthenticated &&
         getState().auth.user?.id === accountId
       ) {
@@ -87,7 +110,7 @@ export const removeFromFavorites = createAsyncThunk<number, number, FavoritesThu
       if (
         !signal.aborted &&
         accountId !== undefined &&
-        getState().favorites.activeRequestId === requestId &&
+        getState().favorites.mutationRequestIds[movieId] === requestId &&
         getState().auth.isAuthenticated &&
         getState().auth.user?.id === accountId
       ) {
@@ -116,69 +139,63 @@ const favoritesSlice = createSlice({
         state.items = [];
         state.isLoading = true;
         state.error = null;
-        state.activeRequestId = action.meta.requestId;
+        state.activeFetchRequestId = action.meta.requestId;
       })
       .addCase(fetchFavorites.fulfilled, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
 
         state.isLoading = false;
         state.items = action.payload;
         state.error = null;
-        state.activeRequestId = null;
+        state.activeFetchRequestId = null;
       })
       .addCase(fetchFavorites.rejected, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
 
         state.items = [];
         state.isLoading = false;
         state.error = action.meta.aborted ? null : (action.payload ?? 'Ошибка загрузки избранного');
-        state.activeRequestId = null;
+        state.activeFetchRequestId = null;
       })
       .addCase(addToFavorites.pending, (state, action) => {
-        state.isLoading = true;
-        state.error = null;
-        state.activeRequestId = action.meta.requestId;
+        startMutation(state, action.meta.arg, action.meta.requestId);
       })
       .addCase(addToFavorites.fulfilled, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        const movieId = action.meta.arg;
+        if (state.mutationRequestIds[movieId] !== action.meta.requestId) return;
 
-        state.isLoading = false;
         if (!state.items.find(item => item.id === action.payload.id)) {
           state.items.push(action.payload);
         }
-        state.error = null;
-        state.activeRequestId = null;
+        finishMutation(state, movieId);
       })
       .addCase(addToFavorites.rejected, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        const movieId = action.meta.arg;
+        if (state.mutationRequestIds[movieId] !== action.meta.requestId) return;
 
-        state.isLoading = false;
-        state.error = action.meta.aborted
-          ? null
-          : (action.payload ?? 'Ошибка добавления в избранное');
-        state.activeRequestId = null;
+        finishMutation(state, movieId);
+        if (!action.meta.aborted) {
+          state.itemErrors[movieId] = action.payload ?? 'Ошибка добавления в избранное';
+        }
       })
       .addCase(removeFromFavorites.pending, (state, action) => {
-        state.isLoading = true;
-        state.error = null;
-        state.activeRequestId = action.meta.requestId;
+        startMutation(state, action.meta.arg, action.meta.requestId);
       })
       .addCase(removeFromFavorites.fulfilled, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        const movieId = action.meta.arg;
+        if (state.mutationRequestIds[movieId] !== action.meta.requestId) return;
 
-        state.isLoading = false;
         state.items = state.items.filter(item => item.id !== action.payload);
-        state.error = null;
-        state.activeRequestId = null;
+        finishMutation(state, movieId);
       })
       .addCase(removeFromFavorites.rejected, (state, action) => {
-        if (state.activeRequestId !== action.meta.requestId) return;
+        const movieId = action.meta.arg;
+        if (state.mutationRequestIds[movieId] !== action.meta.requestId) return;
 
-        state.isLoading = false;
-        state.error = action.meta.aborted
-          ? null
-          : (action.payload ?? 'Ошибка удаления из избранного');
-        state.activeRequestId = null;
+        finishMutation(state, movieId);
+        if (!action.meta.aborted) {
+          state.itemErrors[movieId] = action.payload ?? 'Ошибка удаления из избранного';
+        }
       })
       .addCase(login.pending, resetFavorites)
       .addCase(register.pending, resetFavorites)

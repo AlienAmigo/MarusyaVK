@@ -29,11 +29,8 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const request = dispatch(fetchFavorites());
-
-    return () => {
-      request.abort();
-    };
+    // Повторный запуск эффекта в StrictMode переиспользует активный запрос через condition thunk.
+    void dispatch(fetchFavorites());
   }, [dispatch, isAuthenticated, retryCount]);
 
   const handleRemoveFromFavorites = (movieId: number) => {

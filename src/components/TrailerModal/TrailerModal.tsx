@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import {
@@ -10,6 +10,7 @@ import { Loader } from '@components/ui/Loader';
 import { Button } from '@components/ui/Button';
 import { VariantEnum } from '@types';
 
+import { initializeYouTubePlayer } from './youTubePlayer';
 import st from './TrailerModal.module.scss';
 
 export interface ITrailerModalProps extends IModalWindowProps {
@@ -18,15 +19,45 @@ export interface ITrailerModalProps extends IModalWindowProps {
   movieTitle?: string;
 }
 
+type TrailerStatus = 'loading' | 'loaded' | 'error';
+
+interface ITrailerResult {
+  attemptKey: string;
+  status: TrailerStatus;
+}
+
 export const TrailerModal: React.FC<ITrailerModalProps> = props => {
   const { youTubeId, movieTitle, className, ...windowProps } = props;
-
-  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<ITrailerResult | null>(null);
 
-  const videoParams = new URLSearchParams({ rel: '0', showinfo: '0', autoplay: '1' });
-  const videoLink = `https://www.youtube.com/embed/${encodeURIComponent(youTubeId.trim())}?${videoParams.toString()}`;
+  const trimmedYouTubeId = youTubeId.trim();
+  const attemptKey = `${trimmedYouTubeId}:${attempt}`;
+  const status = result?.attemptKey === attemptKey ? result.status : 'loading';
+  const videoParams = new URLSearchParams({
+    rel: '0',
+    showinfo: '0',
+    autoplay: '1',
+    enablejsapi: '1',
+  });
+  const videoLink = `https://www.youtube.com/embed/${encodeURIComponent(trimmedYouTubeId)}?${videoParams.toString()}`;
   const videoTitle = movieTitle ? `Трейлер фильма «${movieTitle}»` : 'Трейлер фильма';
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!trimmedYouTubeId || !iframe) {
+      return;
+    }
+
+    // onLoad iframe срабатывает и для страниц ошибок, поэтому готовность определяет IFrame API.
+    return initializeYouTubePlayer({
+      iframe,
+      videoTitle,
+      onReady: () => setResult({ attemptKey, status: 'loaded' }),
+      onError: () => setResult({ attemptKey, status: 'error' }),
+    });
+  }, [attemptKey, trimmedYouTubeId, videoTitle]);
 
   const classes = classNames(st.TrailerModal, className);
   const videoClasses = classNames(st.TrailerModal__video, {
@@ -34,11 +65,10 @@ export const TrailerModal: React.FC<ITrailerModalProps> = props => {
   });
 
   const handleRetry = () => {
-    setStatus('loading');
     setAttempt(value => value + 1);
   };
 
-  if (!youTubeId.trim()) {
+  if (!trimmedYouTubeId) {
     return (
       <ModalWindow className={classes} {...windowProps} theme={ModalWindowThemeEnum.PREVIEW}>
         <p className={st.TrailerModal__message} role="status">
@@ -60,14 +90,13 @@ export const TrailerModal: React.FC<ITrailerModalProps> = props => {
         </div>
       ) : (
         <iframe
-          key={attempt}
+          key={attemptKey}
+          ref={iframeRef}
           className={videoClasses}
           title={videoTitle}
           allowFullScreen
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           src={videoLink}
-          onLoad={() => setStatus('loaded')}
-          onErrorCapture={() => setStatus('error')}
           referrerPolicy="strict-origin-when-cross-origin"
         />
       )}

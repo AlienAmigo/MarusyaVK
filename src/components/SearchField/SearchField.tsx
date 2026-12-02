@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import classNames from 'classnames';
 
 import { Loader } from '@components/ui/Loader';
@@ -34,10 +34,11 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
   const [activeId, setActiveId] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const resultsRef = useRef<HTMLFormElement | null>(null);
+  const resultsListRef = useRef<HTMLUListElement | null>(null);
 
   const classes = classNames(st.SearchField, className);
   const navigate = useNavigate();
-  const searchQuery = useDebounce(query, SEARCH_QUERY_DELAY);
+  const searchQuery = useDebounce(query, SEARCH_QUERY_DELAY, { resetValue: '' });
   const normalizedQuery = searchQuery.trim();
   const isDebouncing = query !== searchQuery;
 
@@ -55,6 +56,15 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
   const showResults =
     Boolean(normalizedQuery) && !isDebouncing && !isLoading && (Boolean(error) || data !== null);
 
+  useEffect(() => {
+    if (activeId === null) return;
+
+    const activeOption = resultsListRef.current?.querySelector<HTMLElement>(
+      `#search-result-${activeId}`
+    );
+    activeOption?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeId]);
+
   const clearQuery = () => {
     setQuery('');
     setActiveId(null);
@@ -64,6 +74,11 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
   const closeSearch = () => {
     clearQuery();
     toggleSearchField();
+  };
+
+  const closeSearchAndFocusToggle = () => {
+    closeSearch();
+    toggleButtonRef?.current?.focus();
   };
 
   const handleOnClearQuery = () => {
@@ -76,15 +91,18 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
     navigate(`${basicRoutesEnum.FILM}/${id}`);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-
+  const selectResult = () => {
     if (isDebouncing || isLoading) return;
 
     const result = activeResult ?? data?.[0];
     if (result) {
       handleSelectResult(result.id);
     }
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    selectResult();
   };
 
   const handleOnInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +114,13 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeSearch();
+      closeSearchAndFocusToggle();
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      selectResult();
       return;
     }
 
@@ -117,7 +141,10 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
     }
   };
 
-  useOnClickOutside(toggleButtonRef ? [resultsRef, toggleButtonRef] : resultsRef, closeSearch);
+  useOnClickOutside(
+    toggleButtonRef ? [resultsRef, toggleButtonRef] : resultsRef,
+    closeSearchAndFocusToggle
+  );
 
   return (
     <form
@@ -177,6 +204,7 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
             </p>
           ) : (
             <ul
+              ref={resultsListRef}
               id="movie-search-results"
               className={st['SearchField__results-list']}
               role="listbox"

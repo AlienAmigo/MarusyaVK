@@ -39,11 +39,7 @@ export class ErrorBoundary extends React.Component<IErrorBoundaryProps, IErrorBo
             <Button variant={VariantEnum.SECONDARY} onClick={this.handleReset}>
               Попробовать снова
             </Button>
-            <Link
-              className={st.ErrorBoundary__homeLink}
-              to={routesEnum.HOME}
-              onClick={this.handleReset}
-            >
+            <Link className={st.ErrorBoundary__homeLink} to={routesEnum.HOME}>
               На главную
             </Link>
           </div>

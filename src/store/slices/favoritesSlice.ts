@@ -5,11 +5,27 @@ import axiosInstance from '@services/axiosInstance';
 import type { IMovie } from '@types';
 import { authSlice, checkAuth, login, logout, register, type AuthState } from './authSlice';
 
+type CompletedFavoriteMutation =
+  | {
+      revision: number;
+      movieId: number;
+      operation: 'add';
+      movie: IMovie;
+    }
+  | {
+      revision: number;
+      movieId: number;
+      operation: 'remove';
+    };
+
 export interface FavoritesState {
   items: IMovie[];
   isLoading: boolean;
   error: string | null;
   activeFetchRequestId: string | null;
+  fetchMutationRevision: number | null;
+  mutationRevision: number;
+  completedMutations: CompletedFavoriteMutation[];
   pendingIds: number[];
   itemErrors: Record<number, string>;
   mutationRequestIds: Record<number, string>;
@@ -25,6 +41,9 @@ const initialState: FavoritesState = {
   isLoading: false,
   error: null,
   activeFetchRequestId: null,
+  fetchMutationRevision: null,
+  mutationRevision: 0,
+  completedMutations: [],
   pendingIds: [],
   itemErrors: {},
   mutationRequestIds: {},
@@ -35,6 +54,9 @@ const resetFavorites = (state: FavoritesState) => {
   state.isLoading = false;
   state.error = null;
   state.activeFetchRequestId = null;
+  state.fetchMutationRevision = null;
+  state.mutationRevision = 0;
+  state.completedMutations = [];
   state.pendingIds = [];
   state.itemErrors = {};
   state.mutationRequestIds = {};
@@ -54,15 +76,54 @@ const finishMutation = (state: FavoritesState, movieId: number) => {
   delete state.mutationRequestIds[movieId];
 };
 
+const reconcileFavorites = (
+  items: IMovie[],
+  completedMutations: readonly CompletedFavoriteMutation[],
+  sinceRevision: number
+) =>
+  completedMutations.reduce<IMovie[]>((reconciledItems, mutation) => {
+    if (mutation.revision <= sinceRevision) return reconciledItems;
+
+    if (mutation.operation === 'add') {
+      return reconciledItems.some(item => item.id === mutation.movieId)
+        ? reconciledItems
+        : [...reconciledItems, mutation.movie];
+    }
+
+    return reconciledItems.filter(item => item.id !== mutation.movieId);
+  }, items);
+
 export const fetchFavorites = createAsyncThunk<IMovie[], void, FavoritesThunkConfig>(
   'favorites/fetchFavorites',
-  async (_, { rejectWithValue, signal }) => {
+  async (_, { rejectWithValue, dispatch, getState, requestId, signal }) => {
+    const accountId = getState().auth.user?.id;
+
     try {
       const response = await axiosInstance.get<IMovie[]>(FAVORITES_URL, { signal });
+      const state = getState();
+
+      if (
+        !signal.aborted &&
+        accountId !== undefined &&
+        state.favorites.activeFetchRequestId === requestId &&
+        state.auth.isAuthenticated &&
+        state.auth.user?.id === accountId
+      ) {
+        const items = reconcileFavorites(
+          response.data,
+          state.favorites.completedMutations,
+          state.favorites.fetchMutationRevision ?? state.favorites.mutationRevision
+        );
+        dispatch(authSlice.actions.setFavorites(items.map(item => item.id)));
+      }
+
       return response.data;
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка загрузки избранного'));
     }
+  },
+  {
+    condition: (_, { getState }) => getState().favorites.activeFetchRequestId === null,
   }
 );
 
@@ -96,6 +157,10 @@ export const addToFavorites = createAsyncThunk<IMovie, number, FavoritesThunkCon
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка добавления в избранное'));
     }
+  },
+  {
+    condition: (movieId, { getState }) =>
+      getState().favorites.mutationRequestIds[movieId] === undefined,
   }
 );
 
@@ -121,6 +186,10 @@ export const removeFromFavorites = createAsyncThunk<number, number, FavoritesThu
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка удаления из избранного'));
     }
+  },
+  {
+    condition: (movieId, { getState }) =>
+      getState().favorites.mutationRequestIds[movieId] === undefined,
   }
 );
 
@@ -140,22 +209,34 @@ const favoritesSlice = createSlice({
         state.isLoading = true;
         state.error = null;
         state.activeFetchRequestId = action.meta.requestId;
+        state.fetchMutationRevision = state.mutationRevision;
+        state.completedMutations = [];
       })
       .addCase(fetchFavorites.fulfilled, (state, action) => {
         if (state.activeFetchRequestId !== action.meta.requestId) return;
 
         state.isLoading = false;
-        state.items = action.payload;
+        state.items = reconcileFavorites(
+          action.payload,
+          state.completedMutations,
+          state.fetchMutationRevision ?? state.mutationRevision
+        );
         state.error = null;
         state.activeFetchRequestId = null;
+        state.fetchMutationRevision = null;
+        state.completedMutations = [];
       })
       .addCase(fetchFavorites.rejected, (state, action) => {
         if (state.activeFetchRequestId !== action.meta.requestId) return;
 
-        state.items = [];
+        if (state.mutationRevision === state.fetchMutationRevision) {
+          state.items = [];
+        }
         state.isLoading = false;
         state.error = action.meta.aborted ? null : (action.payload ?? 'Ошибка загрузки избранного');
         state.activeFetchRequestId = null;
+        state.fetchMutationRevision = null;
+        state.completedMutations = [];
       })
       .addCase(addToFavorites.pending, (state, action) => {
         startMutation(state, action.meta.arg, action.meta.requestId);
@@ -166,6 +247,15 @@ const favoritesSlice = createSlice({
 
         if (!state.items.find(item => item.id === action.payload.id)) {
           state.items.push(action.payload);
+        }
+        state.mutationRevision += 1;
+        if (state.activeFetchRequestId !== null) {
+          state.completedMutations.push({
+            revision: state.mutationRevision,
+            movieId,
+            operation: 'add',
+            movie: action.payload,
+          });
         }
         finishMutation(state, movieId);
       })
@@ -186,6 +276,14 @@ const favoritesSlice = createSlice({
         if (state.mutationRequestIds[movieId] !== action.meta.requestId) return;
 
         state.items = state.items.filter(item => item.id !== action.payload);
+        state.mutationRevision += 1;
+        if (state.activeFetchRequestId !== null) {
+          state.completedMutations.push({
+            revision: state.mutationRevision,
+            movieId,
+            operation: 'remove',
+          });
+        }
         finishMutation(state, movieId);
       })
       .addCase(removeFromFavorites.rejected, (state, action) => {

@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react';
 
-export const useDebounce = <T>(value: T, delay: number): T => {
+interface IUseDebounceOptions<T> {
+  /** Значение сброса, которое применяется без задержки. */
+  resetValue: T;
+}
+
+export const useDebounce = <T>(value: T, delay: number, options?: IUseDebounceOptions<T>): T => {
   const [debouncedValue, setDebouncedValue] = useState(value);
+  const hasResetValue = options !== undefined;
+  const resetValue = options?.resetValue;
 
   useEffect(() => {
+    if (hasResetValue && Object.is(value, resetValue)) {
+      setDebouncedValue(value);
+      return;
+    }
+
     const handler = setTimeout(() => {
       setDebouncedValue(value);
     }, delay);
 
     return () => clearTimeout(handler);
-  }, [value, delay]);
+  }, [value, delay, hasResetValue, resetValue]);
 
   return debouncedValue;
 };

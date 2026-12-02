@@ -23,8 +23,9 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const postAuthRedirect = getPostAuthRedirect(location.state);
-  const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
+  const { login, isAuthenticated, isLoading, error, clearError, invalidateRequest } = useAuth();
   const submittingRef = useRef(false);
+  const requestRef = useRef<{ abort: () => void; requestId: string } | null>(null);
   const errorId = 'auth-error';
 
   const [formData, setFormData] = useState({
@@ -40,9 +41,14 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
 
   useEffect(() => {
     return () => {
+      const request = requestRef.current;
+      if (request) {
+        invalidateRequest(request.requestId);
+        request.abort();
+      }
       clearError();
     };
-  }, [clearError]);
+  }, [clearError, invalidateRequest]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -58,13 +64,16 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
 
     if (submittingRef.current) return;
     submittingRef.current = true;
+    const request = login(formData);
+    requestRef.current = request;
 
     try {
-      await login(formData).unwrap();
+      await request.unwrap();
       // Навигация произойдет автоматически благодаря useEffect
     } catch {
       // Ошибка обрабатывается в slice
     } finally {
+      requestRef.current = null;
       submittingRef.current = false;
     }
   };

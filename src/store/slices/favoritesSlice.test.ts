@@ -47,10 +47,27 @@ const createPopulatedState = (): FavoritesState => ({
   isLoading: false,
   error: null,
   activeFetchRequestId: null,
+  fetchMutationRevision: null,
+  mutationRevision: 0,
+  completedMutations: [],
   pendingIds: [],
   itemErrors: {},
   mutationRequestIds: {},
 });
+
+interface IDeferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}
+
+const createDeferred = <T>(): IDeferred<T> => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(promiseResolve => {
+    resolve = promiseResolve;
+  });
+
+  return { promise, resolve };
+};
 
 describe('favorites account isolation', () => {
   it('removes stale items when a new favorites request starts', () => {
@@ -198,6 +215,24 @@ describe('favorites request ownership', () => {
     favorites: [1],
   };
 
+  const createAuthenticatedStore = (favoriteIds: number[]) => {
+    const currentUser = { ...user, favorites: favoriteIds };
+    const initialAuthState = authReducer(undefined, { type: 'test/init' });
+
+    return configureStore({
+      reducer: { auth: authReducer, favorites: favoritesReducer },
+      preloadedState: {
+        auth: {
+          ...initialAuthState,
+          user: currentUser,
+          isAuthenticated: true,
+          authChecked: true,
+          favorites: currentUser.favorites,
+        },
+      },
+    });
+  };
+
   beforeAll(() => {
     server.listen();
   });
@@ -243,5 +278,63 @@ describe('favorites request ownership', () => {
     expect(store.getState().favorites.activeFetchRequestId).toBeNull();
     expect(store.getState().favorites.pendingIds).toEqual([]);
     expect(store.getState().favorites.mutationRequestIds).toEqual({});
+  });
+
+  it('deduplicates concurrent mutations for the same movie at thunk level', async () => {
+    let postRequests = 0;
+    server.use(
+      http.post(`${BASE_URL}${FAVORITES_URL}`, async () => {
+        postRequests += 1;
+        await delay(25);
+        return HttpResponse.json(createMovie(2));
+      })
+    );
+    const store = createAuthenticatedStore([1]);
+
+    const firstRequest = store.dispatch(addToFavorites(2));
+    const duplicateRequest = store.dispatch(addToFavorites(2));
+    await Promise.all([firstRequest, duplicateRequest]);
+
+    expect(postRequests).toBe(1);
+    expect(store.getState().auth.favorites).toEqual([1, 2]);
+    expect(store.getState().favorites.pendingIds).toEqual([]);
+  });
+
+  it('preserves a completed addition when an older favorites response arrives', async () => {
+    const favoritesResponse = createDeferred<Response>();
+    server.use(
+      http.get(`${BASE_URL}${FAVORITES_URL}`, () => favoritesResponse.promise),
+      http.post(`${BASE_URL}${FAVORITES_URL}`, () => HttpResponse.json(createMovie(2)))
+    );
+    const store = createAuthenticatedStore([1]);
+
+    const fetchRequest = store.dispatch(fetchFavorites());
+    await store.dispatch(addToFavorites(2));
+    favoritesResponse.resolve(HttpResponse.json([createMovie(1)]));
+    await fetchRequest;
+
+    expect(store.getState().favorites.items.map(item => item.id)).toEqual([1, 2]);
+    expect(store.getState().auth.favorites).toEqual([1, 2]);
+    expect(store.getState().favorites.isLoading).toBe(false);
+    expect(store.getState().favorites.completedMutations).toEqual([]);
+  });
+
+  it('preserves a completed removal when an older favorites response arrives', async () => {
+    const favoritesResponse = createDeferred<Response>();
+    server.use(
+      http.get(`${BASE_URL}${FAVORITES_URL}`, () => favoritesResponse.promise),
+      http.delete(`${BASE_URL}${FAVORITES_URL}/1`, () => HttpResponse.json({}))
+    );
+    const store = createAuthenticatedStore([1, 2]);
+
+    const fetchRequest = store.dispatch(fetchFavorites());
+    await store.dispatch(removeFromFavorites(1));
+    favoritesResponse.resolve(HttpResponse.json([createMovie(1), createMovie(2)]));
+    await fetchRequest;
+
+    expect(store.getState().favorites.items.map(item => item.id)).toEqual([2]);
+    expect(store.getState().auth.favorites).toEqual([2]);
+    expect(store.getState().favorites.isLoading).toBe(false);
+    expect(store.getState().favorites.completedMutations).toEqual([]);
   });
 });

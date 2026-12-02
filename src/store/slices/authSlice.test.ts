@@ -3,7 +3,14 @@ import { configureStore } from '@reduxjs/toolkit';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { BASE_URL, PROFILE_URL } from '@config';
-import authReducer, { checkAuth, logout, type AuthState } from './authSlice';
+import authReducer, {
+  checkAuth,
+  invalidateAuthRequest,
+  login,
+  logout,
+  register,
+  type AuthState,
+} from './authSlice';
 import type { User } from '@services/authService';
 
 const server = setupServer();
@@ -123,5 +130,50 @@ describe('auth session initialization', () => {
     expect(state.isAuthenticated).toBe(true);
     expect(state.favorites).toEqual([7, 8]);
     expect(state.error).toBe('Network error');
+  });
+
+  it('invalidates cancelled login and registration requests without accepting late results', () => {
+    const loginData = { email: 'user@example.com', password: 'secret' };
+    const registerData = {
+      ...loginData,
+      name: 'Test',
+      surname: 'User',
+      passwordCheck: 'secret',
+    };
+    const abortError = { name: 'AbortError', message: 'Aborted' };
+
+    let state = authReducer(undefined, login.pending('login-request', loginData));
+    state = authReducer(state, invalidateAuthRequest('login-request'));
+    state = authReducer(
+      state,
+      login.rejected(null, 'login-request', loginData, 'Late authorization error')
+    );
+
+    expect(state).toMatchObject({
+      isLoading: false,
+      isAuthenticated: false,
+      error: null,
+      activeRequestId: null,
+      user: null,
+    });
+
+    state = authReducer(state, register.pending('register-request', registerData));
+    state = authReducer(state, register.rejected(abortError, 'register-request', registerData));
+
+    expect(state).toMatchObject({
+      isLoading: false,
+      isAuthenticated: false,
+      error: null,
+      activeRequestId: null,
+      user: null,
+    });
+
+    state = authReducer(state, login.fulfilled(user, 'login-request', loginData));
+    state = authReducer(state, register.fulfilled(user, 'register-request', registerData));
+
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.user).toBeNull();
+    expect(state.favorites).toEqual([]);
+    expect(state.error).toBeNull();
   });
 });

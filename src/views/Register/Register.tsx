@@ -25,8 +25,9 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const postAuthRedirect = getPostAuthRedirect(location.state);
-  const { register, isAuthenticated, isLoading, error, clearError } = useAuth();
+  const { register, isAuthenticated, isLoading, error, clearError, invalidateRequest } = useAuth();
   const submittingRef = useRef(false);
+  const requestRef = useRef<{ abort: () => void; requestId: string } | null>(null);
   const errorId = 'register-error';
 
   const [formData, setFormData] = useState({
@@ -47,9 +48,14 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
 
   useEffect(() => {
     return () => {
+      const request = requestRef.current;
+      if (request) {
+        invalidateRequest(request.requestId);
+        request.abort();
+      }
       clearError();
     };
-  }, [clearError]);
+  }, [clearError, invalidateRequest]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -83,19 +89,22 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
     }
 
     submittingRef.current = true;
+    const request = register({
+      email: formData.email,
+      name: formData.name,
+      surname: formData.surname,
+      password: formData.password,
+      passwordCheck: formData.passwordCheck,
+    });
+    requestRef.current = request;
 
     try {
-      await register({
-        email: formData.email,
-        name: formData.name,
-        surname: formData.surname,
-        password: formData.password,
-        passwordCheck: formData.passwordCheck,
-      }).unwrap();
+      await request.unwrap();
       // Навигация произойдет автоматически благодаря useEffect
     } catch {
       // Ошибка обрабатывается в slice
     } finally {
+      requestRef.current = null;
       submittingRef.current = false;
     }
   };

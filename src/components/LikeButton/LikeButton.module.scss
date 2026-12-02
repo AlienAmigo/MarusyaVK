@@ -1,2 +1,25 @@
 .LikeButton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  &__button {
+    &:focus-visible {
+      outline: 2px solid var(--cl-main);
+      outline-offset: 2px;
+    }
+
+    &--pending {
+      cursor: wait;
+      opacity: 0.7;
+    }
+  }
+
+  &__error {
+    max-width: 16rem;
+    color: var(--cl-warning);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
 }

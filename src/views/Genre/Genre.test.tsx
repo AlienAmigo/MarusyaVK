@@ -97,6 +97,47 @@ describe('Genre route state', () => {
     expect(requests.filter(request => request.startsWith('comedy:'))).toEqual(['comedy:1']);
   });
 
+  it('keeps loaded movies and retries a failed next page without changing the page', async () => {
+    requestMock.mockImplementation((_url: string, config?: AxiosRequestConfig) => {
+      const page = String(getParam(config?.params, 'page'));
+      requests.push(page);
+
+      if (page === '1') {
+        return Promise.resolve({ data: [createMovie(1)] });
+      }
+
+      if (requests.filter(request => request === '2').length === 1) {
+        return Promise.reject(new Error('Network error'));
+      }
+
+      return Promise.resolve({ data: [createMovie(2)] });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/genre/drama']}>
+        <Routes>
+          <Route path="/genre/:genre" element={<Genre />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitForMovie(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain(
+        'Не удалось загрузить следующую страницу'
+      );
+    });
+    expect(document.querySelector('a[href="/film/1"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await waitForMovie(2);
+
+    expect(document.querySelector('a[href="/film/1"]')).not.toBeNull();
+    expect(requests).toEqual(['1', '2', '2']);
+  });
+
   it('shows request error and empty states with retry', async () => {
     requestMock
       .mockRejectedValueOnce(new Error('Network error'))

@@ -11,12 +11,14 @@ export interface IImageWithLoaderProps extends React.ImgHTMLAttributes<HTMLImage
   wrapperClassName?: string;
 }
 
-interface IImageResult {
-  src: string;
-  status: 'loaded' | 'error';
-}
+export const ImageWithLoader: React.FC<IImageWithLoaderProps> = props => {
+  const src = props.src ?? '';
 
-export const ImageWithLoader: React.FC<IImageWithLoaderProps> = ({
+  // Ключ создаёт независимую попытку загрузки даже при возврате к прежнему src.
+  return <ImageAttempt key={src} {...props} src={src} />;
+};
+
+const ImageAttempt: React.FC<IImageWithLoaderProps> = ({
   className,
   wrapperClassName,
   errorMsg = 'Не удалось загрузить изображение',
@@ -26,9 +28,9 @@ export const ImageWithLoader: React.FC<IImageWithLoaderProps> = ({
   onError,
   ...imgProps
 }) => {
-  const [result, setResult] = useState<IImageResult | null>(null);
-  const isLoading = Boolean(src) && result?.src !== src;
-  const hasError = Boolean(src) && result?.src === src && result.status === 'error';
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const isLoading = Boolean(src) && status === 'loading';
+  const hasError = Boolean(src) && status === 'error';
 
   const wrapperClasses = classNames(
     st.ImageWithLoader,
@@ -40,12 +42,12 @@ export const ImageWithLoader: React.FC<IImageWithLoaderProps> = ({
   });
 
   const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    setResult({ src, status: 'loaded' });
+    setStatus('loaded');
     onLoad?.(event);
   };
 
   const handleError = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    setResult({ src, status: 'error' });
+    setStatus('error');
     onError?.(event);
   };
 

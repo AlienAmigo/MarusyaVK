@@ -82,6 +82,49 @@ describe('ImageWithLoader', () => {
     expect(screen.getByRole('img', { name: 'Working poster' })).toBe(image);
   });
 
+  it('starts a new attempt when the same src returns after an empty value', () => {
+    const handleLoad = vi.fn();
+    const { container, rerender } = render(
+      <ImageWithLoader src="/poster.jpg" alt="Poster" onLoad={handleLoad} />
+    );
+    const firstImage = screen.getByRole('img', { name: 'Poster' });
+
+    fireEvent.error(firstImage);
+    expect(screen.queryByRole('img')).toBeNull();
+
+    rerender(<ImageWithLoader src="" alt="Poster" onLoad={handleLoad} />);
+    expect(screen.getByText('Изображение недоступно')).toBeTruthy();
+
+    rerender(<ImageWithLoader src="/poster.jpg" alt="Poster" onLoad={handleLoad} />);
+
+    const retriedImage = screen.getByRole('img', { name: 'Poster' });
+    expect(retriedImage).not.toBe(firstImage);
+    expect(container.querySelector('svg')).not.toBeNull();
+
+    fireEvent.load(retriedImage);
+    expect(handleLoad).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('starts a new attempt when src returns before the next image has loaded', () => {
+    const { container, rerender } = render(<ImageWithLoader src="/a.jpg" alt="Poster" />);
+    const firstImage = screen.getByRole('img', { name: 'Poster' });
+
+    fireEvent.error(firstImage);
+    rerender(<ImageWithLoader src="/b.jpg" alt="Poster" />);
+    const pendingImage = screen.getByRole('img', { name: 'Poster' });
+    expect(pendingImage.getAttribute('src')).toBe('/b.jpg');
+
+    rerender(<ImageWithLoader src="/a.jpg" alt="Poster" />);
+
+    const retriedImage = screen.getByRole('img', { name: 'Poster' });
+    expect(retriedImage).not.toBe(firstImage);
+    expect(retriedImage).not.toBe(pendingImage);
+    expect(retriedImage.getAttribute('src')).toBe('/a.jpg');
+    expect(screen.queryByText('Не удалось загрузить изображение')).toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
+  });
+
   it('renders a custom fallback without starting a loader when src is empty', () => {
     const { container } = render(
       <ImageWithLoader src="" fallback={<span>Постер отсутствует</span>} />

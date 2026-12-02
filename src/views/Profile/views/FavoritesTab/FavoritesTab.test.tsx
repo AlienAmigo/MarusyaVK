@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -47,7 +48,7 @@ const createMovie = (id: number) => ({
   posterUrl: `/${id}.jpg`,
 });
 
-const renderFavorites = () => {
+const renderFavorites = (strictMode = false) => {
   const initialAuthState = authReducer(undefined, { type: 'test/init' });
   const store = configureStore({
     reducer: { auth: authReducer, favorites: favoritesReducer },
@@ -61,14 +62,15 @@ const renderFavorites = () => {
       },
     },
   });
-
-  render(
+  const content = (
     <Provider store={store}>
       <MemoryRouter>
         <FavoritesTab />
       </MemoryRouter>
     </Provider>
   );
+
+  render(strictMode ? <StrictMode>{content}</StrictMode> : content);
 
   return store;
 };
@@ -157,5 +159,24 @@ describe('FavoritesTab item mutations', () => {
       expect(screen.getByText('Вы ещё не добавили фильмы в избранное.')).toBeTruthy();
     });
     expect(getMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('deduplicates initial loading in StrictMode without leaving an aborted loader', async () => {
+    const loading = createDeferred<{ data: ReturnType<typeof createMovie>[] }>();
+    getMock.mockReturnValue(loading.promise);
+    const store = renderFavorites(true);
+
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(store.getState().favorites.isLoading).toBe(true);
+
+    loading.resolve({ data: [createMovie(1)] });
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Movie 1' })).toBeTruthy();
+    });
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(store.getState().favorites.isLoading).toBe(false);
+    expect(store.getState().favorites.error).toBeNull();
+    expect(store.getState().favorites.activeFetchRequestId).toBeNull();
   });
 });

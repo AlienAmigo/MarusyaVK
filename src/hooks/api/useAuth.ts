@@ -1,7 +1,14 @@
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '@/store';
-import { login, register, logout, checkAuth, clearError } from '@store/slices/authSlice';
+import {
+  login,
+  register,
+  logout,
+  checkAuth,
+  clearError,
+  invalidateAuthRequest,
+} from '@store/slices/authSlice';
 import type { LoginData, RegisterData } from '@services/authService';
 
 export const useAuth = () => {
@@ -34,6 +41,13 @@ export const useAuth = () => {
     dispatch(clearError());
   }, [dispatch]);
 
+  const handleInvalidateRequest = useCallback(
+    (requestId: string) => {
+      dispatch(invalidateAuthRequest(requestId));
+    },
+    [dispatch]
+  );
+
   return {
     ...authState,
     login: handleLogin,
@@ -41,5 +55,6 @@ export const useAuth = () => {
     logout: handleLogout,
     checkAuth: handleCheckAuth,
     clearError: handleClearError,
+    invalidateRequest: handleInvalidateRequest,
   };
 };

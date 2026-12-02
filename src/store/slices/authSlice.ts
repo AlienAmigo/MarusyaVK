@@ -93,6 +93,14 @@ const authSlice = createSlice({
     clearError: state => {
       state.error = null;
     },
+    invalidateAuthRequest: (state, action: PayloadAction<string>) => {
+      // После unmount поздний fulfilled/rejected не должен менять другую форму или сессию.
+      if (state.activeRequestId !== action.payload) return;
+
+      state.isLoading = false;
+      state.error = null;
+      state.activeRequestId = null;
+    },
     setAuthChecked: (state, action: PayloadAction<boolean>) => {
       state.authChecked = action.payload;
     },
@@ -133,12 +141,17 @@ const authSlice = createSlice({
         if (state.activeRequestId !== action.meta.requestId) return;
 
         state.isLoading = false;
+        state.activeRequestId = null;
+        if (action.meta.aborted) {
+          state.error = null;
+          return;
+        }
+
         state.error = action.payload ?? 'Ошибка авторизации';
         state.isAuthenticated = false;
         state.authChecked = true;
         state.user = null;
         state.favorites = [];
-        state.activeRequestId = null;
       })
       .addCase(register.pending, (state, action) => {
         state.isLoading = true;
@@ -163,12 +176,17 @@ const authSlice = createSlice({
         if (state.activeRequestId !== action.meta.requestId) return;
 
         state.isLoading = false;
+        state.activeRequestId = null;
+        if (action.meta.aborted) {
+          state.error = null;
+          return;
+        }
+
         state.error = action.payload ?? 'Ошибка регистрации';
         state.isAuthenticated = false;
         state.authChecked = true;
         state.user = null;
         state.favorites = [];
-        state.activeRequestId = null;
       })
       .addCase(logout.pending, (state, action) => {
         state.isLoading = true;
@@ -222,7 +240,13 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, setAuthChecked, addToFavorites, removeFromFavorites, setFavorites } =
-  authSlice.actions;
+export const {
+  clearError,
+  invalidateAuthRequest,
+  setAuthChecked,
+  addToFavorites,
+  removeFromFavorites,
+  setFavorites,
+} = authSlice.actions;
 export { authSlice };
 export default authSlice.reducer;

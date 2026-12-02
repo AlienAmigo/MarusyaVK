@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from '@/store';
 import { AuthInitializer } from '@/components/AuthInitializer';
-import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { RouteErrorBoundary } from '@/components/ErrorBoundary';
 import './scss/style.scss';
 import App from './App.tsx';
 
@@ -12,11 +12,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <ErrorBoundary>
+        <RouteErrorBoundary>
           <AuthInitializer>
             <App />
           </AuthInitializer>
-        </ErrorBoundary>
+        </RouteErrorBoundary>
       </BrowserRouter>
     </Provider>
   </StrictMode>

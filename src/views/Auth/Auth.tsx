@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthRegModal } from '@components/AuthRegModal';
 import { CustomInput, CustomInputIconEnum } from '@components/ui/CustomInput';
 import { Button } from '@components/ui/Button';
@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/api/useAuth';
 
 import { VariantEnum } from '@/types';
 import { routesEnum } from '@/routes';
+import { getPostAuthRedirect } from '@/routes/getPostAuthRedirect';
 
 import st from './Auth.module.scss';
 
@@ -20,6 +21,8 @@ export interface IAuthProps {
 const Auth: React.FC<IAuthProps> = ({ className }) => {
   const classes = classNames(st.Auth, className);
   const navigate = useNavigate();
+  const location = useLocation();
+  const postAuthRedirect = getPostAuthRedirect(location.state);
   const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
 
   const [formData, setFormData] = useState({
@@ -29,9 +32,9 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(routesEnum.PROFILE);
+      navigate(postAuthRedirect, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, postAuthRedirect]);
 
   useEffect(() => {
     return () => {
@@ -112,6 +115,7 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
           </Button>
           <Link
             to={routesEnum.REGISTER}
+            state={location.state}
             className={st.Auth__registration}
             aria-label={'Ссылка на страницу регистрации'}
           >

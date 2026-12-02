@@ -143,7 +143,12 @@ const authSlice = createSlice({
         state.user = null;
         state.favorites = [];
       })
+      .addCase(logout.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
       .addCase(logout.fulfilled, state => {
+        state.isLoading = false;
         state.user = null;
         state.isAuthenticated = false;
         state.authChecked = true;

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { CustomInput, CustomInputIconEnum } from '@components/ui/CustomInput';
 import { Button } from '@components/ui/Button';
@@ -14,6 +14,7 @@ import { useAuth } from '@hooks/api/useAuth';
 
 import { VariantEnum } from '@/types';
 import { routesEnum } from '@/routes';
+import { getPostAuthRedirect } from '@/routes/getPostAuthRedirect';
 
 export interface IRegisterProps {
   className?: string;
@@ -22,6 +23,8 @@ export interface IRegisterProps {
 const Register: React.FC<IRegisterProps> = ({ className }) => {
   const classes = classNames(st.Register, className);
   const navigate = useNavigate();
+  const location = useLocation();
+  const postAuthRedirect = getPostAuthRedirect(location.state);
   const { register, isAuthenticated, isLoading, error, clearError } = useAuth();
 
   const [formData, setFormData] = useState({
@@ -36,9 +39,9 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(routesEnum.PROFILE);
+      navigate(postAuthRedirect, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, postAuthRedirect]);
 
   useEffect(() => {
     return () => {
@@ -185,6 +188,7 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
           </Button>
           <Link
             to={routesEnum.AUTH}
+            state={location.state}
             className={st.Register__auth}
             aria-label={'Ссылка на страницу авторизации'}
           >

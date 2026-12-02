@@ -61,6 +61,11 @@
     line-height: 2rem;
   }
 
+  &__error {
+    margin: 0;
+    color: var(--cl-warning);
+  }
+
   &__logout {
     @include mx.vp-992 {
       min-width: 335px;

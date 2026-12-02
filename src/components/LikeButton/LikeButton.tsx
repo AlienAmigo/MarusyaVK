@@ -7,7 +7,7 @@ import LikeActiveImg from './assets/likeActive.svg?react';
 
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '@/store';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { routesEnum } from '@/routes';
 import { VariantEnum } from '@types';
@@ -26,6 +26,7 @@ export const LikeButton: React.FC<ILikeButtonProps> = ({ movieId, className }) =
   const dispatch = useDispatch<AppDispatch>();
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { isAuthenticated, favorites } = useSelector((state: RootState) => state.auth);
 
@@ -41,7 +42,7 @@ export const LikeButton: React.FC<ILikeButtonProps> = ({ movieId, className }) =
         }
       }
     } else {
-      navigate(routesEnum.AUTH);
+      navigate(routesEnum.AUTH, { state: { from: location } });
     }
   };
 

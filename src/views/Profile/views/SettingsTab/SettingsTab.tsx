@@ -22,14 +22,14 @@ const SettingsTab: React.FC<ISettingsTabProps> = ({ className }) => {
   const classes = classNames(st.SettingsTab, className);
 
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, isLoading, error } = useAuth();
 
   const handleOnLogout = async () => {
     try {
-      await logout();
-      navigate(routesEnum.HOME);
-    } catch (error) {
-      console.error('Logout error:', error);
+      await logout().unwrap();
+      navigate(routesEnum.HOME, { replace: true });
+    } catch {
+      // Ошибка сохраняется в auth state и отображается рядом с кнопкой
     }
   };
 
@@ -57,12 +57,18 @@ const SettingsTab: React.FC<ISettingsTabProps> = ({ className }) => {
           <span className={st.SettingsTab__value}>{email || ''}</span>
         </div>
       </section>
+      {error && (
+        <p className={st.SettingsTab__error} role="alert">
+          {error}
+        </p>
+      )}
       <Button
         className={st.SettingsTab__logout}
         variant={VariantEnum.SECONDARY}
         onClick={handleOnLogout}
+        disabled={isLoading}
       >
-        Выйти из аккаунта
+        {isLoading ? 'Выход...' : 'Выйти из аккаунта'}
       </Button>
     </div>
   );

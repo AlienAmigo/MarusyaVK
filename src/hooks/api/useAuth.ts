@@ -8,13 +8,19 @@ export const useAuth = () => {
   const dispatch = useDispatch<AppDispatch>();
   const authState = useSelector((state: RootState) => state.auth);
 
-  const handleLogin = useCallback((loginData: LoginData) => {
-    return dispatch(login(loginData));
-  }, [dispatch]);
+  const handleLogin = useCallback(
+    (loginData: LoginData) => {
+      return dispatch(login(loginData));
+    },
+    [dispatch]
+  );
 
-  const handleRegister = useCallback((registerData: RegisterData) => {
-    return dispatch(register(registerData));
-  }, [dispatch]);
+  const handleRegister = useCallback(
+    (registerData: RegisterData) => {
+      return dispatch(register(registerData));
+    },
+    [dispatch]
+  );
 
   const handleLogout = useCallback(() => {
     return dispatch(logout());

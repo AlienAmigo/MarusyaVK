@@ -1,4 +1,9 @@
-export const BASE_URL = 'https://cinemaguide.skillbox.cc';
+const DEFAULT_API_BASE_URL = 'https://cinemaguide.skillbox.cc';
+
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL).replace(
+  /\/+$/,
+  ''
+);
 
 // AUTH
 export const AUTH_LOGIN_URL = '/auth/login';

@@ -43,7 +43,7 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
     if (error) clearError();
   };
@@ -54,7 +54,7 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
     try {
       await login(formData).unwrap();
       // Навигация произойдет автоматически благодаря useEffect
-    } catch (error) {
+    } catch {
       // Ошибка обрабатывается в slice
     }
   };

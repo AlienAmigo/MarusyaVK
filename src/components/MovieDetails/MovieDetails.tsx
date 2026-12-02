@@ -14,7 +14,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { basicRoutesEnum } from '@/routes';
 
-import { IMovie, VariantEnum } from '@/types';
+import { VariantEnum, type IMovie } from '@/types';
 
 import st from './MovieDetails.module.scss';
 

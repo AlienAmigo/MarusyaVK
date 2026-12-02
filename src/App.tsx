@@ -26,11 +26,7 @@ const App: React.FC = () => {
         <Route path={routesEnum.GENRE} element={SuspenseElement(<Genre />)} />
         <Route
           path={`${routesEnum.PROFILE}/*`}
-          element={
-            <ProtectedRoute>
-              {SuspenseElement(<Profile />)}
-            </ProtectedRoute>
-          }
+          element={<ProtectedRoute>{SuspenseElement(<Profile />)}</ProtectedRoute>}
         />
         <Route path={routesEnum.AUTH} element={SuspenseElement(<Auth />)} />
         <Route path={routesEnum.REGISTER} element={SuspenseElement(<Register />)} />

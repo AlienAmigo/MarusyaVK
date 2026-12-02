@@ -12,9 +12,12 @@ const axiosInstance = axios.create({
 
 // Текущее количество попыток рефреша токена
 let isRefreshing = false;
-let failedQueue: any[] = [];
+let failedQueue: Array<{
+  resolve: (value: string | null) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach(prom => {
     if (error) {
       prom.reject(error);
@@ -44,16 +47,17 @@ axiosInstance.interceptors.response.use(
 
     // Если ошибка 401 и это не запрос на обновление токена
     if (error.response?.status === 401 && !originalRequest?._retry) {
-
       if (isRefreshing) {
         // Если уже обновляем токен, добавляем запрос в очередь
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        }).then(() => {
-          return axiosInstance(originalRequest);
-        }).catch(err => {
-          return Promise.reject(err);
-        });
+        })
+          .then(() => {
+            return axiosInstance(originalRequest);
+          })
+          .catch(err => {
+            return Promise.reject(err);
+          });
       }
 
       originalRequest._retry = true;
@@ -80,7 +84,7 @@ axiosInstance.interceptors.response.use(
       }
     }
 
-  return Promise.reject(error);
+    return Promise.reject(error);
   }
 );
 

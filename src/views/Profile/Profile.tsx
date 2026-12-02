@@ -42,7 +42,6 @@ const Profile: React.FC<IProfile> = ({ className }) => {
     }
   };
 
-
   return (
     <div className={classes}>
       <PageTitle>Мой аккаунт</PageTitle>

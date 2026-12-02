@@ -11,7 +11,7 @@ import { useGetMovie } from '@hooks/api/useGetMovie';
 
 import { uppercaseFirstChar } from '@helpers';
 
-import { IMovie, VariantEnum } from '@/types';
+import { VariantEnum, type IMovie } from '@/types';
 
 import st from './Genre.module.scss';
 
@@ -50,9 +50,7 @@ const Genre: React.FC<IGenre> = ({ className }) => {
 
   return (
     <section className={classes}>
-      <PageTitle enableBackButton>
-        {titleText}
-      </PageTitle>
+      <PageTitle enableBackButton>{titleText}</PageTitle>
 
       {isLoading && allMovies.length === 0 ? (
         <Loader stretch />

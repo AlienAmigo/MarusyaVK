@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import axiosInstance from '@services/axiosInstance';
-import { authSlice } from './authSlice';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { FAVORITES_URL } from '@config';
-import { IMovie } from '@types';
+import { getApiErrorMessage } from '@helpers';
+import axiosInstance from '@services/axiosInstance';
+import type { IMovie } from '@types';
+import { authSlice } from './authSlice';
 
 export interface FavoritesState {
   items: IMovie[];
@@ -16,54 +17,48 @@ const initialState: FavoritesState = {
   error: null,
 };
 
-// Async thunks
-export const fetchFavorites = createAsyncThunk(
+export const fetchFavorites = createAsyncThunk<IMovie[], void, { rejectValue: string }>(
   'favorites/fetchFavorites',
   async (_, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.get<IMovie[]>(FAVORITES_URL);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Ошибка загрузки избранного');
+    } catch (error: unknown) {
+      return rejectWithValue(getApiErrorMessage(error, 'Ошибка загрузки избранного'));
     }
   }
 );
 
-export const addToFavorites = createAsyncThunk(
+export const addToFavorites = createAsyncThunk<IMovie, number, { rejectValue: string }>(
   'favorites/addToFavorites',
-  async (movieId: number, { rejectWithValue, dispatch }) => {
+  async (movieId, { rejectWithValue, dispatch }) => {
     try {
       const formData = new URLSearchParams();
       formData.append('id', movieId.toString());
 
       const response = await axiosInstance.post<IMovie>(FAVORITES_URL, formData, {
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
       });
 
-      // После успешного добавления, обновляем auth.favorites
       dispatch(authSlice.actions.addToFavorites(movieId));
-
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Ошибка добавления в избранное');
+    } catch (error: unknown) {
+      return rejectWithValue(getApiErrorMessage(error, 'Ошибка добавления в избранное'));
     }
   }
 );
 
-export const removeFromFavorites = createAsyncThunk(
+export const removeFromFavorites = createAsyncThunk<number, number, { rejectValue: string }>(
   'favorites/removeFromFavorites',
-  async (movieId: number, { rejectWithValue, dispatch }) => {
+  async (movieId, { rejectWithValue, dispatch }) => {
     try {
       await axiosInstance.delete(`${FAVORITES_URL}/${movieId}`);
-
-      // После успешного удаления, обновляем auth.favorites
       dispatch(authSlice.actions.removeFromFavorites(movieId));
-
       return movieId;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Ошибка удаления из избранного');
+    } catch (error: unknown) {
+      return rejectWithValue(getApiErrorMessage(error, 'Ошибка удаления из избранного'));
     }
   }
 );
@@ -81,28 +76,25 @@ const favoritesSlice = createSlice({
   },
   extraReducers: builder => {
     builder
-      // Fetch Favorites
       .addCase(fetchFavorites.pending, state => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(fetchFavorites.fulfilled, (state, action: PayloadAction<IMovie[]>) => {
+      .addCase(fetchFavorites.fulfilled, (state, action) => {
         state.isLoading = false;
         state.items = action.payload;
         state.error = null;
       })
       .addCase(fetchFavorites.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка загрузки избранного';
       })
-      // Add to Favorites
       .addCase(addToFavorites.pending, state => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(addToFavorites.fulfilled, (state, action: PayloadAction<IMovie>) => {
+      .addCase(addToFavorites.fulfilled, (state, action) => {
         state.isLoading = false;
-        // Добавляем фильм в список, если его еще нет
         if (!state.items.find(item => item.id === action.payload.id)) {
           state.items.push(action.payload);
         }
@@ -110,22 +102,20 @@ const favoritesSlice = createSlice({
       })
       .addCase(addToFavorites.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка добавления в избранное';
       })
-      // Remove from Favorites
       .addCase(removeFromFavorites.pending, state => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(removeFromFavorites.fulfilled, (state, action: PayloadAction<number>) => {
+      .addCase(removeFromFavorites.fulfilled, (state, action) => {
         state.isLoading = false;
-        // Удаляем фильм из списка
         state.items = state.items.filter(item => item.id !== action.payload);
         state.error = null;
       })
       .addCase(removeFromFavorites.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка удаления из избранного';
       });
   },
 });

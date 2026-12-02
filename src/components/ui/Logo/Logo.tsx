@@ -1,29 +1,23 @@
 import React from 'react';
-import ReactDOMServer from 'react-dom/server';
 
 import LogoImg from './assets/logo.svg?react';
 
-import { LogoThemeEnum } from '@components/ui/Logo/config.ts';
+import { LogoThemeEnum } from '@components/ui/Logo/config';
 
-export interface ILogoProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+export interface ILogoProps extends React.SVGProps<SVGSVGElement> {
   theme?: LogoThemeEnum;
-  className?: string;
+  alt?: string;
 }
 
 export const Logo: React.FC<ILogoProps> = props => {
-  const { theme = LogoThemeEnum.DARK, className, ...imgProps } = props;
-
-  const svgString = ReactDOMServer.renderToStaticMarkup(
-    <LogoImg color={theme === LogoThemeEnum.DARK ? '#ffffff' : '#000000'} />
-  );
-  const svgDataUri = `data:image/svg+xml;base64,${btoa(svgString)}`;
+  const { theme = LogoThemeEnum.DARK, alt = 'Маруся ВК. Логотип', ...svgProps } = props;
 
   return (
-    <img
-      className={className}
-      src={svgDataUri}
-      alt={imgProps.alt || 'Маруся ВК. Логотип'}
-      {...imgProps}
+    <LogoImg
+      {...svgProps}
+      color={theme === LogoThemeEnum.DARK ? '#ffffff' : '#000000'}
+      role="img"
+      aria-label={alt}
     />
   );
 };

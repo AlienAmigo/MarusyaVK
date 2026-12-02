@@ -36,7 +36,7 @@ export const ModalWindow: React.FC<IModalWindowProps> = ({
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
-  useEventListener('keydown', (event: React.KeyboardEvent) => {
+  useEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape' && enableCloseOnEscapeKeydown) {
       closeModal();
     }

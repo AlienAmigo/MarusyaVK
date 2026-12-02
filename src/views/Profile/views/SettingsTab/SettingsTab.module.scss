@@ -1,4 +1,4 @@
-@use "@scss/mixins" as mx;
+@use '@scss/mixins' as mx;
 
 .SettingsTab {
   display: flex;
@@ -50,7 +50,7 @@
     line-height: 1.5rem;
 
     @include mx.vp-992 {
-      color: var(--cl-content-disabled );
+      color: var(--cl-content-disabled);
     }
   }
 

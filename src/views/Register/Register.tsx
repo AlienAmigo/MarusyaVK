@@ -86,7 +86,7 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
         passwordCheck: formData.passwordCheck,
       }).unwrap();
       // Навигация произойдет автоматически благодаря useEffect
-    } catch (error) {
+    } catch {
       // Ошибка обрабатывается в slice
     }
   };

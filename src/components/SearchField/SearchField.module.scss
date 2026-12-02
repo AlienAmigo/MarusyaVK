@@ -93,11 +93,11 @@
     list-style: none;
     overflow-y: auto;
 
-     @include mx.vp-992 {
-       flex-direction: row;
-       gap: 1rem;
-       padding: 1.5rem 1.25rem;
-     }
+    @include mx.vp-992 {
+      flex-direction: row;
+      gap: 1rem;
+      padding: 1.5rem 1.25rem;
+    }
   }
 
   &__empty-result {

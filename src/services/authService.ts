@@ -49,7 +49,7 @@ export const authService = {
     try {
       const response = await axiosInstance.get(PROFILE_URL);
       return response.data;
-    } catch (error) {
+    } catch {
       // Не логируем как ошибку, это нормальная ситуация для неавторизованного пользователя
       console.log('User is not authenticated - silent check');
       return null;

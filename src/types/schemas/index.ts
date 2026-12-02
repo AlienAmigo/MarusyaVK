@@ -2,7 +2,7 @@ export interface IUser {
   name?: string;
   surname?: string;
   email?: string;
-  favorites?: (string | number)[];
+  favorites?: number[];
 }
 
 export interface IAuthInfo {

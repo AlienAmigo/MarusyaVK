@@ -20,21 +20,4 @@ export default defineConfig({
       '@views': path.resolve(__dirname, './src/views'),
     },
   },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        // Допустимые свойства для SCSS конфигурации
-      },
-    },
-  },
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://cinemaguide.skillbox.cc',
-        changeOrigin: true,
-        secure: false,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
-    },
-  },
 });

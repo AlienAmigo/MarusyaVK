@@ -17,7 +17,8 @@
     box-shadow: var(--bxsh-basic-sm);
   }
 
-  &:hover, &:focus {
+  &:hover,
+  &:focus {
     border-color: var(--cl-bg-active);
     box-shadow: none;
   }

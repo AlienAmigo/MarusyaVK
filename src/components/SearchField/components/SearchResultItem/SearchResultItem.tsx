@@ -6,7 +6,7 @@ import { RatingBadge, RatingBadgeThemeEnum } from '@components/ui/RatingBadge';
 
 import { formatMinutes } from '@/helpers';
 
-import { IMovie } from '@types';
+import type { IMovie } from '@types';
 
 import st from './SearchResultItem.module.scss';
 

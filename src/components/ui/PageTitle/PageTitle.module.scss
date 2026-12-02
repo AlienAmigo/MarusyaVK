@@ -1,4 +1,4 @@
-@use "@scss/mixins" as mx;
+@use '@scss/mixins' as mx;
 
 .PageTitle {
   display: flex;
@@ -11,7 +11,8 @@
     margin-bottom: 2.5rem;
   }
 
-  &__back-btn {}
+  &__back-btn {
+  }
 
   &__title {
     font-weight: 700;
@@ -24,5 +25,4 @@
       line-height: 2rem;
     }
   }
-
 }

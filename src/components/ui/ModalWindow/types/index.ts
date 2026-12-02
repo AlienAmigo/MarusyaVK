@@ -1,4 +1,4 @@
 export enum ModalWindowThemeEnum {
-  BASIC= 'basic',
+  BASIC = 'basic',
   PREVIEW = 'preview',
 }

@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
 
-import { ModalWindow, IModalWindowProps, ModalWindowThemeEnum } from '@components/ui/ModalWindow';
+import {
+  ModalWindow,
+  ModalWindowThemeEnum,
+  type IModalWindowProps,
+} from '@components/ui/ModalWindow';
 import { Loader } from '@components/ui/Loader';
 
 import st from './TrailerModal.module.scss';

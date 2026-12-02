@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
-import axiosInstance from '@services/axiosInstance';
+import { useCallback, useEffect, useState } from 'react';
 import { MOVIE_GENRES_URL, MOVIE_URL } from '@config';
+import axiosInstance from '@services/axiosInstance';
+import type { IMovie } from '@types';
 
 export interface IGenrePosters {
   genre: string;
@@ -8,14 +9,13 @@ export interface IGenrePosters {
 }
 
 export const useGetGenres = () => {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [genresList, setGenresList] = useState<string[] | null>(null);
   const [genrePosters, setGenrePosters] = useState<IGenrePosters[]>([]);
-  const [isLoadingPosters, setIsLoadingPosters] = useState<boolean>(false);
+  const [isLoadingPosters, setIsLoadingPosters] = useState(false);
 
-  // Функция для получения списка жанров
-  const fetchGenres = async () => {
+  const fetchGenres = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
@@ -29,11 +29,10 @@ export const useGetGenres = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  // Функция для получения постеров жанров
-  const fetchGenrePosters = async (genres: string[]) => {
-    if (!genres || genres.length === 0) return;
+  const fetchGenrePosters = useCallback(async (genres: string[]) => {
+    if (genres.length === 0) return;
 
     setIsLoadingPosters(true);
 
@@ -41,37 +40,30 @@ export const useGetGenres = () => {
       const usedPosters = new Set<string>();
       const posters: IGenrePosters[] = [];
 
-      // Обрабатываем жанры последовательно
       for (const genre of genres) {
-
         try {
-          // Запрашиваем несколько фильмов за раз
-          const response = await axiosInstance.get(MOVIE_URL, {
+          const response = await axiosInstance.get<IMovie[]>(MOVIE_URL, {
             params: {
-              count: 10, // Запрашиваем 10 фильмов вместо 1
-              genre: genre,
+              count: 10,
+              genre,
             },
           });
 
           const movies = response.data || [];
-
-          // Ищем первый уникальный постер среди полученных фильмов
-          const uniqueMovie = movies.find((movie: any) =>
-            movie?.backdropUrl && !usedPosters.has(movie.backdropUrl)
+          const uniqueMovie = movies.find(
+            movie => movie.backdropUrl && !usedPosters.has(movie.backdropUrl)
           );
 
           if (uniqueMovie?.backdropUrl) {
-            // Нашли уникальный постер
             usedPosters.add(uniqueMovie.backdropUrl);
             posters.push({
               genre,
-              imgUrl: uniqueMovie.backdropUrl
+              imgUrl: uniqueMovie.backdropUrl,
             });
           } else if (movies.length > 0 && movies[0]?.backdropUrl) {
-            // Если не нашли уникальный, берем первый доступный (даже если дублируется)
             posters.push({
               genre,
-              imgUrl: movies[0].backdropUrl
+              imgUrl: movies[0].backdropUrl,
             });
           }
         } catch (error) {
@@ -85,24 +77,18 @@ export const useGetGenres = () => {
     } finally {
       setIsLoadingPosters(false);
     }
-  };
+  }, []);
 
-  // Основная функция для получения данных
-  const fetchAllData = async () => {
+  const fetchAllData = useCallback(async () => {
     const genres = await fetchGenres();
     if (genres) {
       await fetchGenrePosters(genres);
     }
-  };
-
-  // Функция для перезапроса
-  const refetch = async () => {
-    await fetchAllData();
-  };
+  }, [fetchGenres, fetchGenrePosters]);
 
   useEffect(() => {
     fetchAllData();
-  }, []);
+  }, [fetchAllData]);
 
   return {
     data: genresList,
@@ -111,7 +97,7 @@ export const useGetGenres = () => {
     isLoadingGenres: isLoading,
     isLoadingPosters,
     error,
-    refetch,
+    refetch: fetchAllData,
     fetchGenres,
     fetchGenrePosters,
   };

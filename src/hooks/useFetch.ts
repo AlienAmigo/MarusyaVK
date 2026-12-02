@@ -1,22 +1,24 @@
-import { useState, useCallback } from 'react';
-import { AxiosRequestConfig } from 'axios';
+import { useCallback, useState } from 'react';
+import type { AxiosRequestConfig } from 'axios';
 import axiosInstance from '@services/axiosInstance';
 
-export const useFetch = <T = unknown>(url: string = '', props: AxiosRequestConfig = {}) => {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+export const useFetch = <T = unknown>(url = '', props: AxiosRequestConfig = {}) => {
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [data, setData] = useState<T | null>(null);
+  const serializedProps = JSON.stringify(props);
 
   const fetch = useCallback(async () => {
-    if (!url) return; // Не делаем запрос если URL пустой
+    if (!url) return;
 
     setIsLoading(true);
     setError(null);
 
     try {
+      const requestConfig = JSON.parse(serializedProps) as AxiosRequestConfig;
       const response = await axiosInstance(url, {
         method: 'get',
-        ...props,
+        ...requestConfig,
       });
       setData(response.data);
     } catch (err) {
@@ -24,12 +26,11 @@ export const useFetch = <T = unknown>(url: string = '', props: AxiosRequestConfi
     } finally {
       setIsLoading(false);
     }
-  }, [url, JSON.stringify(props)]); // Зависимости для useCallback
+  }, [url, serializedProps]);
 
-  // Функция для ручного перезапроса
   const refetch = useCallback(() => {
-    fetch();
-  }, []);
+    return fetch();
+  }, [fetch]);
 
   return { state: { isLoading, error, data }, fetch, refetch, setData };
 };

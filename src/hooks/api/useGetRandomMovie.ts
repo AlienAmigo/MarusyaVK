@@ -7,7 +7,7 @@ export const useGetRandomMovie = () => {
 
   useEffect(() => {
     fetch();
-  }, []);
+  }, [fetch]);
 
   return { ...state, fetch, refetch };
 };

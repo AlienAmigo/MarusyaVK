@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import { formatDigitByClasses } from '@helpers';
 
-import { IMovie } from '@/types';
+import type { IMovie } from '@/types';
 
 import st from './AboutFilm.module.scss';
 

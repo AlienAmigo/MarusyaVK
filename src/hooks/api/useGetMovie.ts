@@ -3,7 +3,7 @@ import { useFetch } from '@hooks/useFetch';
 
 import { MOVIE_URL } from '@config';
 
-import { IMovie } from '@/types';
+import type { IMovie } from '@/types';
 
 export const useGetMovie = (
   params: {
@@ -24,5 +24,5 @@ export const useGetMovie = (
     }
   }, [condition, params.count, params.page, params.title, params.genre, fetch]);
 
-  return { ...state, refetch, setData};
+  return { ...state, refetch, setData };
 };

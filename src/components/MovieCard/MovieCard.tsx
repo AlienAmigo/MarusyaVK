@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { Link } from 'react-router-dom';
-import { ImageWithLoader, IImageWithLoaderProps } from '@components/ui/ImageWithLoader';
+import { ImageWithLoader, type IImageWithLoaderProps } from '@components/ui/ImageWithLoader';
 
 import { basicRoutesEnum } from '@/routes';
 

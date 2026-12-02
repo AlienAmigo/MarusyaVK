@@ -17,7 +17,8 @@
   overflow: hidden;
   box-shadow: var(--bxsh-basic);
 
-  &:hover, &:focus {
+  &:hover,
+  &:focus {
     border-color: var(--cl-bg-active);
     box-shadow: none;
   }
@@ -42,7 +43,6 @@
     text-decoration: none;
 
     @include mx.vp-992 {
-
     }
   }
 }

@@ -57,7 +57,11 @@ const SettingsTab: React.FC<ISettingsTabProps> = ({ className }) => {
           <span className={st.SettingsTab__value}>{email || ''}</span>
         </div>
       </section>
-      <Button className={st.SettingsTab__logout} variant={VariantEnum.SECONDARY} onClick={handleOnLogout}>
+      <Button
+        className={st.SettingsTab__logout}
+        variant={VariantEnum.SECONDARY}
+        onClick={handleOnLogout}
+      >
         Выйти из аккаунта
       </Button>
     </div>

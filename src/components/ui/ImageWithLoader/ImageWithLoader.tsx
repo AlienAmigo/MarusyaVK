@@ -29,7 +29,7 @@ export const ImageWithLoader: React.FC<IImageWithLoaderProps> = ({
       setIsLoading(true);
       setHasError(false);
     }
-  }, [src]);
+  }, [src, currentSrc]);
 
   const handleLoad = () => {
     setIsLoading(false);

@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import StarImg from './assets/star.svg?react';
 
-import { TCustomStyleProps } from '@/types';
+import type { TCustomStyleProps } from '@/types';
 import { RatingBadgeThemeEnum } from './types';
 
 import st from './RatingBadge.module.scss';

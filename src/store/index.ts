@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer, { AuthState } from './slices/authSlice';
-import favoritesReducer, { FavoritesState } from './slices/favoritesSlice';
+import authReducer, { type AuthState } from './slices/authSlice';
+import favoritesReducer, { type FavoritesState } from './slices/favoritesSlice';
 
 export const store = configureStore({
   reducer: {

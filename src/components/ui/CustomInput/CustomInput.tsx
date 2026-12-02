@@ -29,9 +29,7 @@ export const CustomInput: React.FC<ICustomInputProps> = props => {
   return (
     <div className={classes}>
       <label className={st.CustomInput__label} htmlFor={props.id}>
-        <span className={st.CustomInput__icon}>
-          {(icon && iconElement?.[icon]) || '4234'}
-        </span>
+        <span className={st.CustomInput__icon}>{(icon && iconElement?.[icon]) || '4234'}</span>
         <input className={st.CustomInput__input} {...inputProps} />
       </label>
 

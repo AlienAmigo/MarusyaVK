@@ -1,69 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import classNames from 'classnames';
 
 import { Loader } from '@components/ui/Loader';
 
 import st from './ImageWithLoader.module.scss';
 
-export interface IImageWithLoaderProps extends React.ImgHTMLAttributes<HTMLElement> {
+export interface IImageWithLoaderProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   errorMsg?: React.ReactNode;
   fallback?: React.ReactNode;
-  className?: string;
+  wrapperClassName?: string;
+}
+
+interface IImageResult {
+  src: string;
+  status: 'loaded' | 'error';
 }
 
 export const ImageWithLoader: React.FC<IImageWithLoaderProps> = ({
   className,
+  wrapperClassName,
   errorMsg = 'Не удалось загрузить изображение',
   src = '',
   fallback = 'Изображение недоступно',
+  onLoad,
+  onError,
   ...imgProps
 }) => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState(src);
+  const [result, setResult] = useState<IImageResult | null>(null);
+  const isLoading = Boolean(src) && result?.src !== src;
+  const hasError = Boolean(src) && result?.src === src && result.status === 'error';
 
-  // Сбрасываем состояние при изменении src
-  useEffect(() => {
-    if (src !== currentSrc) {
-      setCurrentSrc(src);
-      setIsLoading(true);
-      setHasError(false);
-    }
-  }, [src, currentSrc]);
-
-  const handleLoad = () => {
-    setIsLoading(false);
-  };
-
-  const handleError = () => {
-    setIsLoading(false);
-    setHasError(true);
-  };
-
-  const classes = classNames(
+  const wrapperClasses = classNames(
     st.ImageWithLoader,
     { [st['ImageWithLoader--loading']]: isLoading },
-    className
+    wrapperClassName
   );
+  const imageClasses = classNames(st.ImageWithLoader__image, className, {
+    [st['ImageWithLoader__image--loading']]: isLoading,
+  });
 
-  // Если нет src, показываем сообщение
-  if (!currentSrc) {
-    return <span className={st.ImageWithLoader__error}>{fallback}</span>;
-  }
+  const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    setResult({ src, status: 'loaded' });
+    onLoad?.(event);
+  };
+
+  const handleError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    setResult({ src, status: 'error' });
+    onError?.(event);
+  };
 
   return (
-    <div className={classes}>
+    <div className={wrapperClasses}>
       {isLoading && <Loader stretch />}
-      {hasError ? (
+      {!src ? (
+        <span className={st.ImageWithLoader__error}>{fallback}</span>
+      ) : hasError ? (
         <span className={st.ImageWithLoader__error}>{errorMsg}</span>
       ) : (
         <img
-          className={classes}
-          src={currentSrc}
-          alt={imgProps.alt}
+          {...imgProps}
+          className={imageClasses}
+          src={src}
           onLoad={handleLoad}
           onError={handleError}
-          style={{ display: isLoading ? 'none' : 'block' }}
         />
       )}
     </div>

@@ -19,27 +19,32 @@ export interface IGenre {
   className?: string;
 }
 
-const Genre: React.FC<IGenre> = ({ className }) => {
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const { genre } = useParams();
+interface IGenreContentProps extends IGenre {
+  genre?: string;
+}
 
-  // Получаем данные для текущей страницы
+const GenreContent: React.FC<IGenreContentProps> = ({ className, genre }) => {
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [allMovies, setAllMovies] = useState<IMovie[]>([]);
   const { data: newData, isLoading } = useGetMovie({
     page: currentPage,
-    genre: genre,
+    genre,
   });
-
-  const [allMovies, setAllMovies] = useState<IMovie[]>([]);
 
   const classes = classNames(st.Genre, className);
 
   useEffect(() => {
     if (newData && newData.length > 0) {
       setAllMovies(prev => {
-        const uniqueNewMovies = newData.filter(
-          newMovie => !prev.some(existingMovie => existingMovie.id === newMovie.id)
-        );
-        return [...prev, ...uniqueNewMovies];
+        const movieIds = new Set(prev.map(movie => movie.id));
+        const uniqueNewMovies = newData.filter(movie => {
+          if (movieIds.has(movie.id)) return false;
+
+          movieIds.add(movie.id);
+          return true;
+        });
+
+        return uniqueNewMovies.length > 0 ? [...prev, ...uniqueNewMovies] : prev;
       });
     }
   }, [newData]);
@@ -81,6 +86,13 @@ const Genre: React.FC<IGenre> = ({ className }) => {
       )}
     </section>
   );
+};
+
+const Genre: React.FC<IGenre> = ({ className }) => {
+  const { genre } = useParams();
+
+  // Ключ изолирует коллекцию и пагинацию разных жанров без промежуточного запроса старой страницы.
+  return <GenreContent key={genre} className={className} genre={genre} />;
 };
 
 export default Genre;

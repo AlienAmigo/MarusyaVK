@@ -30,11 +30,7 @@ export const MovieCard: React.FC<IMovieCardProps> = props => {
 
   const movieLink = `${basicRoutesEnum.FILM}/${id}`;
 
-  const classes = classNames(
-    st.MovieCard,
-    { [st['MovieCard--theme--`${theme}']]: theme },
-    className
-  );
+  const classes = classNames(st.MovieCard, st[`MovieCard--theme--${theme}`], className);
 
   return (
     <Link to={movieLink} className={classes}>

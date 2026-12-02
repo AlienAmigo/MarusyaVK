@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { getApiErrorMessage } from '@helpers';
+import { getApiErrorMessage } from '@helpers/getApiErrorMessage';
 import { authService } from '@services/authService';
 import type { LoginData, RegisterData, User } from '@services/authService';
 
@@ -150,11 +150,9 @@ const authSlice = createSlice({
         state.error = null;
         state.favorites = [];
       })
-      .addCase(logout.rejected, state => {
-        state.user = null;
-        state.isAuthenticated = false;
-        state.authChecked = true;
-        state.favorites = [];
+      .addCase(logout.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload ?? 'Ошибка выхода';
       })
       .addCase(checkAuth.pending, state => {
         state.isLoading = true;

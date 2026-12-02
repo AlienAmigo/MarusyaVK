@@ -1,9 +1,9 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { FAVORITES_URL } from '@config';
-import { getApiErrorMessage } from '@helpers';
+import { getApiErrorMessage } from '@helpers/getApiErrorMessage';
 import axiosInstance from '@services/axiosInstance';
 import type { IMovie } from '@types';
-import { authSlice } from './authSlice';
+import { authSlice, checkAuth, login, logout, register } from './authSlice';
 
 export interface FavoritesState {
   items: IMovie[];
@@ -15,6 +15,12 @@ const initialState: FavoritesState = {
   items: [],
   isLoading: false,
   error: null,
+};
+
+const resetFavorites = (state: FavoritesState) => {
+  state.items = [];
+  state.isLoading = false;
+  state.error = null;
 };
 
 export const fetchFavorites = createAsyncThunk<IMovie[], void, { rejectValue: string }>(
@@ -67,9 +73,7 @@ const favoritesSlice = createSlice({
   name: 'favorites',
   initialState,
   reducers: {
-    clearFavorites: state => {
-      state.items = [];
-    },
+    clearFavorites: resetFavorites,
     clearError: state => {
       state.error = null;
     },
@@ -77,6 +81,7 @@ const favoritesSlice = createSlice({
   extraReducers: builder => {
     builder
       .addCase(fetchFavorites.pending, state => {
+        state.items = [];
         state.isLoading = true;
         state.error = null;
       })
@@ -86,6 +91,7 @@ const favoritesSlice = createSlice({
         state.error = null;
       })
       .addCase(fetchFavorites.rejected, (state, action) => {
+        state.items = [];
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка загрузки избранного';
       })
@@ -116,7 +122,11 @@ const favoritesSlice = createSlice({
       .addCase(removeFromFavorites.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка удаления из избранного';
-      });
+      })
+      .addCase(login.pending, resetFavorites)
+      .addCase(register.pending, resetFavorites)
+      .addCase(logout.fulfilled, resetFavorites)
+      .addCase(checkAuth.fulfilled, resetFavorites);
   },
 });
 

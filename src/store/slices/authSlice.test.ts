@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { BASE_URL, PROFILE_URL } from '@config';
-import authReducer, { checkAuth, type AuthState } from './authSlice';
+import authReducer, { checkAuth, logout, type AuthState } from './authSlice';
 import type { User } from '@services/authService';
 
 const server = setupServer();
@@ -78,5 +78,27 @@ describe('auth session initialization', () => {
     expect(state.user).toEqual(user);
     expect(state.isAuthenticated).toBe(true);
     expect(state.favorites).toEqual([7, 8]);
+  });
+
+  it('keeps the current session after a rejected logout request', () => {
+    const currentState: AuthState = {
+      user,
+      isAuthenticated: true,
+      isLoading: false,
+      authChecked: true,
+      error: null,
+      authCheckError: null,
+      favorites: user.favorites,
+    };
+
+    const state = authReducer(currentState, {
+      type: logout.rejected.type,
+      payload: 'Network error',
+    });
+
+    expect(state.user).toEqual(user);
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.favorites).toEqual([7, 8]);
+    expect(state.error).toBe('Network error');
   });
 });

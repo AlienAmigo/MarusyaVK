@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { PageTitle } from '@components/ui/PageTitle';
-import { Loader } from '@components/ui/Loader';
+import { QueryState } from '@components/ui/QueryState';
 import { GenreCard } from '@components/GenreCard';
 
 import { useGetGenres } from '@hooks/api/useGetGenres';
@@ -16,7 +16,7 @@ export interface IGenres {
 const Genres: React.FC<IGenres> = ({ className }) => {
   const classes = classNames(st.Genres, className);
 
-  const { data: genresList, genrePosters, isLoading } = useGetGenres();
+  const { data: genresList, genrePosters, isLoading, error, refetch } = useGetGenres();
 
   const posterMap = genrePosters.reduce(
     (acc, item) => {
@@ -26,22 +26,25 @@ const Genres: React.FC<IGenres> = ({ className }) => {
     {} as Record<string, string>
   );
 
-  return isLoading ? (
-    <Loader stretch />
-  ) : (
+  return (
     <section className={classes}>
       <PageTitle>Жанры фильмов</PageTitle>
-      <ul className={st.Genres__list}>
-        {genresList ? (
-          genresList.map((item: string, index) => (
-            <li key={index} className={st['Genres__list-item']}>
+      <QueryState
+        isLoading={isLoading}
+        error={error}
+        isEmpty={genresList?.length === 0}
+        errorTitle="Не удалось загрузить жанры"
+        emptyText="Список жанров пока пуст."
+        onRetry={refetch}
+      >
+        <ul className={st.Genres__list}>
+          {genresList?.map(item => (
+            <li key={item} className={st['Genres__list-item']}>
               <GenreCard genre={item} imgUrl={posterMap[item] || ''} />
             </li>
-          ))
-        ) : (
-          <Loader stretch />
-        )}
-      </ul>
+          ))}
+        </ul>
+      </QueryState>
     </section>
   );
 };

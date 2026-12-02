@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -53,5 +53,24 @@ describe('Film direct route', () => {
       '/movie/7',
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  it('retries a failed movie request', async () => {
+    requestMock
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ data: { id: 7, title: 'Recovered movie' } });
+
+    renderFilm('/film/7');
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Не удалось загрузить фильм');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Recovered movie').length).toBeGreaterThan(0);
+    });
+    expect(requestMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,0 +1,34 @@
+.ErrorBoundary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  padding: 2rem;
+  text-align: center;
+
+  &__title {
+    margin-bottom: 1rem;
+  }
+
+  &__description {
+    max-width: 40rem;
+    margin-bottom: 2rem;
+    color: var(--cl-content-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  &__homeLink {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem;
+    color: var(--cl-content-primary);
+  }
+}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import classNames from 'classnames';
 
-import { Loader } from '@components/ui/Loader';
+import { QueryState } from '@components/ui/QueryState';
 import { MovieCard } from '@components/MovieCard';
 import { PageTitle } from '@components/ui/PageTitle';
 import { Button } from '@components/ui/Button';
@@ -26,7 +26,12 @@ interface IGenreContentProps extends IGenre {
 const GenreContent: React.FC<IGenreContentProps> = ({ className, genre }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [allMovies, setAllMovies] = useState<IMovie[]>([]);
-  const { data: newData, isLoading } = useGetMovie({
+  const {
+    data: newData,
+    isLoading,
+    error,
+    refetch,
+  } = useGetMovie({
     page: currentPage,
     genre,
   });
@@ -57,9 +62,14 @@ const GenreContent: React.FC<IGenreContentProps> = ({ className, genre }) => {
     <section className={classes}>
       <PageTitle enableBackButton>{titleText}</PageTitle>
 
-      {isLoading && allMovies.length === 0 ? (
-        <Loader stretch />
-      ) : allMovies.length > 0 ? (
+      <QueryState
+        isLoading={isLoading && allMovies.length === 0}
+        error={allMovies.length === 0 ? error : null}
+        isEmpty={allMovies.length === 0}
+        errorTitle="Не удалось загрузить фильмы жанра"
+        emptyText="В этом жанре пока нет фильмов."
+        onRetry={refetch}
+      >
         <ul className={st.Genre__list}>
           {allMovies.map(item => (
             <li key={item.id}>
@@ -67,22 +77,25 @@ const GenreContent: React.FC<IGenreContentProps> = ({ className, genre }) => {
             </li>
           ))}
         </ul>
-      ) : (
-        <></>
-      )}
+      </QueryState>
 
-      {isLoading && allMovies.length > 0 && <Loader className={st['Genre__more-btn']} />}
-
-      {newData?.length && !isLoading ? (
-        <Button
-          className={st['Genre__more-btn']}
-          variant={VariantEnum.SECONDARY}
-          onClick={handleOnClickMoreBtn}
+      {allMovies.length > 0 && (
+        <QueryState
+          isLoading={isLoading}
+          error={error}
+          errorTitle="Не удалось загрузить следующую страницу"
+          onRetry={refetch}
         >
-          Показать ещё
-        </Button>
-      ) : (
-        <></>
+          {newData && newData.length > 0 && !isLoading ? (
+            <Button
+              className={st['Genre__more-btn']}
+              variant={VariantEnum.SECONDARY}
+              onClick={handleOnClickMoreBtn}
+            >
+              Показать ещё
+            </Button>
+          ) : null}
+        </QueryState>
       )}
     </section>
   );

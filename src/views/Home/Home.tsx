@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 // components
 import { MovieDetails } from '@components/MovieDetails';
-import { Loader } from '@components/ui/Loader';
+import { QueryState } from '@components/ui/QueryState';
 import { Top10Movies } from '@components/Top10Movies';
 
 //  hooks
@@ -17,7 +17,7 @@ export interface IHome {
 }
 
 const Home: React.FC<IHome> = ({ className }) => {
-  const { data, isLoading: isMovieLoading, refetch } = useGetRandomMovie();
+  const { data, isLoading: isMovieLoading, error, refetch } = useGetRandomMovie();
 
   const classes = classNames(st.Home, className);
 
@@ -25,13 +25,16 @@ const Home: React.FC<IHome> = ({ className }) => {
     <div className={classes}>
       <h1 className="visually-hidden">Главная</h1>
       <div className={st['Home__random-movie']}>
-        {isMovieLoading ? (
-          <Loader stretch />
-        ) : data ? (
-          <MovieDetails {...data} onRefresh={refetch} />
-        ) : (
-          <></>
-        )}
+        <QueryState
+          isLoading={isMovieLoading}
+          error={error}
+          isEmpty={!data}
+          errorTitle="Не удалось загрузить случайный фильм"
+          emptyText="Случайный фильм не найден. Попробуйте обновить страницу."
+          onRetry={refetch}
+        >
+          {data && <MovieDetails {...data} onRefresh={refetch} />}
+        </QueryState>
       </div>
       <Top10Movies />
     </div>

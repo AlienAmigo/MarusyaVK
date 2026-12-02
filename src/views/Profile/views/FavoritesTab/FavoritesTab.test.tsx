@@ -142,4 +142,20 @@ describe('FavoritesTab item mutations', () => {
     expect(removeButton.getAttribute('aria-describedby')).toBe('favorite-error-1');
     expect(getMock).toHaveBeenCalledTimes(1);
   });
+
+  it('retries list loading and shows an explicit empty result', async () => {
+    getMock.mockRejectedValueOnce(new Error('Network error')).mockResolvedValueOnce({ data: [] });
+    renderFavorites();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Не удалось загрузить избранное');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Вы ещё не добавили фильмы в избранное.')).toBeTruthy();
+    });
+    expect(getMock).toHaveBeenCalledTimes(2);
+  });
 });

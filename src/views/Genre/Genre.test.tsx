@@ -96,4 +96,29 @@ describe('Genre route state', () => {
     expect(document.querySelector('a[href="/film/2"]')).toBeNull();
     expect(requests.filter(request => request.startsWith('comedy:'))).toEqual(['comedy:1']);
   });
+
+  it('shows request error and empty states with retry', async () => {
+    requestMock
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ data: [] });
+
+    render(
+      <MemoryRouter initialEntries={['/genre/drama']}>
+        <Routes>
+          <Route path="/genre/:genre" element={<Genre />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Не удалось загрузить фильмы жанра');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('В этом жанре пока нет фильмов.')).toBeTruthy();
+    });
+    expect(requestMock).toHaveBeenCalledTimes(2);
+  });
 });

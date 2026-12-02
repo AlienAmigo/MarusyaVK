@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
-import { Loader } from '@components/ui/Loader';
+import { QueryState } from '@components/ui/QueryState';
 import { MovieCard } from '@components/MovieCard';
 import CrossImg from './assets/cross.svg?react';
 
@@ -18,9 +18,10 @@ export interface IFavoritesTabProps {
 
 const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
   const classes = classNames(st.FavoritesTab, className);
+  const [retryCount, setRetryCount] = useState(0);
 
   const dispatch = useDispatch<AppDispatch>();
-  const { items, isLoading, pendingIds, itemErrors } = useSelector(
+  const { items, isLoading, error, pendingIds, itemErrors } = useSelector(
     (state: RootState) => state.favorites
   );
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
@@ -33,21 +34,28 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
     return () => {
       request.abort();
     };
-  }, [dispatch, isAuthenticated]);
+  }, [dispatch, isAuthenticated, retryCount]);
 
   const handleRemoveFromFavorites = (movieId: number) => {
     void dispatch(removeFromFavorites(movieId));
   };
 
+  const handleRetry = () => setRetryCount(count => count + 1);
+
   return (
     <div className={classes}>
-      {isLoading ? (
-        <Loader stretch />
-      ) : (
+      <QueryState
+        isLoading={isLoading}
+        error={error}
+        isEmpty={items.length === 0}
+        errorTitle="Не удалось загрузить избранное"
+        emptyText="Вы ещё не добавили фильмы в избранное."
+        onRetry={handleRetry}
+      >
         <ul className={st.FavoritesTab__wrapper}>
           {items.map(item => {
             const isPending = pendingIds.includes(item.id);
-            const error = itemErrors[item.id];
+            const itemError = itemErrors[item.id];
             const errorId = `favorite-error-${item.id}`;
 
             return (
@@ -62,20 +70,20 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
                   disabled={isPending}
                   aria-busy={isPending}
                   aria-label={`Удалить "${item.title}" из избранного`}
-                  aria-describedby={error ? errorId : undefined}
+                  aria-describedby={itemError ? errorId : undefined}
                 >
                   {isPending ? <span aria-hidden="true">…</span> : <CrossImg />}
                 </button>
-                {error && (
+                {itemError && (
                   <p id={errorId} className={st.FavoritesTab__error} role="alert">
-                    {error}
+                    {itemError}
                   </p>
                 )}
               </li>
             );
           })}
         </ul>
-      )}
+      </QueryState>
     </div>
   );
 };

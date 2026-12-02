@@ -10,10 +10,10 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, authChecked, authCheckError, checkAuth } = useAuth();
+  const { isAuthenticated, isAuthChecking, authChecked, authCheckError, checkAuth } = useAuth();
   const location = useLocation();
 
-  if (!authChecked) {
+  if (!authChecked || isAuthChecking) {
     return <Loader center />;
   }
 

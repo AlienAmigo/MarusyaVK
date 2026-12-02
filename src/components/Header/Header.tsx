@@ -26,7 +26,7 @@ export const Header: React.FC<IHeader> = ({ className }) => {
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
     classNames(st['Header__nav-link'], { [st['Header__nav-link--active']]: isActive });
-  const mainClasses = classNames('hidden-sm', st['Header__nav-list']);
+  const mainClasses = classNames(st['Header__nav-list']);
 
   const searchFieldClasses = classNames(st['Header__search-field'], {
     [st['Header__search-field--visible-sm']]: searchFieldMobileVisible,

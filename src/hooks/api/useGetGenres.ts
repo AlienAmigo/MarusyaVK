@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MOVIE_GENRES_URL, MOVIE_URL } from '@config';
 import axiosInstance from '@services/axiosInstance';
 import type { IMovie } from '@types';
@@ -8,6 +8,12 @@ export interface IGenrePosters {
   imgUrl: string;
 }
 
+interface IGenresRequest {
+  id: number;
+  controller: AbortController;
+  promise: Promise<void>;
+}
+
 export const useGetGenres = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -15,79 +21,117 @@ export const useGetGenres = () => {
   const [genrePosters, setGenrePosters] = useState<IGenrePosters[]>([]);
   const [isLoadingPosters, setIsLoadingPosters] = useState(false);
 
-  const fetchGenres = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const activeRequest = useRef<IGenresRequest | null>(null);
+  const requestId = useRef(0);
+  const isMounted = useRef(false);
 
-    try {
-      const response = await axiosInstance.get<string[]>(MOVIE_GENRES_URL);
-      setGenresList(response.data);
-      return response.data;
-    } catch (err) {
-      setError(err as Error);
-      return null;
-    } finally {
-      setIsLoading(false);
+  const fetchAllData = useCallback((): Promise<void> => {
+    if (activeRequest.current) {
+      return activeRequest.current.promise;
     }
-  }, []);
 
-  const fetchGenrePosters = useCallback(async (genres: string[]) => {
-    if (genres.length === 0) return;
+    const controller = new AbortController();
+    const currentRequestId = requestId.current + 1;
+    requestId.current = currentRequestId;
 
-    setIsLoadingPosters(true);
+    const isCurrentRequest = () =>
+      isMounted.current && requestId.current === currentRequestId && !controller.signal.aborted;
 
-    try {
-      const usedPosters = new Set<string>();
-      const posters: IGenrePosters[] = [];
+    setIsLoading(true);
+    setIsLoadingPosters(false);
+    setError(null);
+    setGenresList(null);
+    setGenrePosters([]);
 
-      for (const genre of genres) {
-        try {
-          const response = await axiosInstance.get<IMovie[]>(MOVIE_URL, {
-            params: {
-              count: 10,
-              genre,
-            },
-          });
+    const promise = (async () => {
+      try {
+        const response = await axiosInstance.get<string[]>(MOVIE_GENRES_URL, {
+          signal: controller.signal,
+        });
 
-          const movies = response.data || [];
-          const uniqueMovie = movies.find(
-            movie => movie.backdropUrl && !usedPosters.has(movie.backdropUrl)
-          );
+        if (!isCurrentRequest()) return;
 
-          if (uniqueMovie?.backdropUrl) {
-            usedPosters.add(uniqueMovie.backdropUrl);
-            posters.push({
-              genre,
-              imgUrl: uniqueMovie.backdropUrl,
+        const genres = response.data;
+        setGenresList(genres);
+        setIsLoading(false);
+
+        if (genres.length === 0) return;
+
+        setIsLoadingPosters(true);
+
+        const usedPosters = new Set<string>();
+        const posters: IGenrePosters[] = [];
+
+        for (const genre of genres) {
+          if (!isCurrentRequest()) return;
+
+          try {
+            const moviesResponse = await axiosInstance.get<IMovie[]>(MOVIE_URL, {
+              signal: controller.signal,
+              params: {
+                count: 10,
+                genre,
+              },
             });
-          } else if (movies.length > 0 && movies[0]?.backdropUrl) {
-            posters.push({
-              genre,
-              imgUrl: movies[0].backdropUrl,
-            });
+
+            if (!isCurrentRequest()) return;
+
+            const movies = moviesResponse.data || [];
+            const uniqueMovie = movies.find(
+              movie => movie.backdropUrl && !usedPosters.has(movie.backdropUrl)
+            );
+            const backdropUrl = uniqueMovie?.backdropUrl ?? movies[0]?.backdropUrl;
+
+            if (backdropUrl) {
+              usedPosters.add(backdropUrl);
+              posters.push({ genre, imgUrl: backdropUrl });
+            }
+          } catch {
+            if (!isCurrentRequest()) return;
+            // Постер декоративный: ошибка одного жанра не отменяет остальные результаты.
           }
-        } catch (error) {
-          console.error(`Error fetching posters for ${genre}:`, error);
+        }
+
+        if (isCurrentRequest()) {
+          setGenrePosters(posters);
+        }
+      } catch (requestError: unknown) {
+        if (isCurrentRequest()) {
+          setError(
+            requestError instanceof Error ? requestError : new Error('Не удалось загрузить жанры')
+          );
+        }
+      } finally {
+        if (activeRequest.current?.id === currentRequestId) {
+          activeRequest.current = null;
+
+          if (isMounted.current) {
+            setIsLoading(false);
+            setIsLoadingPosters(false);
+          }
         }
       }
+    })();
 
-      setGenrePosters(posters);
-    } catch (error) {
-      console.error('Error fetching genre posters:', error);
-    } finally {
-      setIsLoadingPosters(false);
-    }
+    activeRequest.current = { id: currentRequestId, controller, promise };
+    return promise;
   }, []);
 
-  const fetchAllData = useCallback(async () => {
-    const genres = await fetchGenres();
-    if (genres) {
-      await fetchGenrePosters(genres);
-    }
-  }, [fetchGenres, fetchGenrePosters]);
-
   useEffect(() => {
-    fetchAllData();
+    isMounted.current = true;
+    void fetchAllData();
+
+    return () => {
+      isMounted.current = false;
+
+      queueMicrotask(() => {
+        if (isMounted.current) return;
+
+        requestId.current += 1;
+        activeRequest.current?.controller.abort();
+        activeRequest.current = null;
+      });
+    };
   }, [fetchAllData]);
 
   return {
@@ -98,7 +142,5 @@ export const useGetGenres = () => {
     isLoadingPosters,
     error,
     refetch: fetchAllData,
-    fetchGenres,
-    fetchGenrePosters,
   };
 };

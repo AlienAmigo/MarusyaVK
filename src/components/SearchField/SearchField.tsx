@@ -62,6 +62,7 @@ export const SearchField: React.FC<ISearchFieldProps> = ({
   };
 
   const handleOnInputChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    setData(null);
     setQuery(ev.target.value);
   };
 

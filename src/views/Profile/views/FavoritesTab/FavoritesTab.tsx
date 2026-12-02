@@ -24,9 +24,13 @@ const FavoritesTab: React.FC<IFavoritesTabProps> = ({ className }) => {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      dispatch(fetchFavorites());
-    }
+    if (!isAuthenticated) return;
+
+    const request = dispatch(fetchFavorites());
+
+    return () => {
+      request.abort();
+    };
   }, [dispatch, isAuthenticated]);
 
   const handleRemoveFromFavorites = (movieId: number) => {

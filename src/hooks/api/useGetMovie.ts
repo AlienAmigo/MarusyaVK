@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFetch } from '@hooks/useFetch';
 
 import { MOVIE_URL } from '@config';
@@ -14,15 +14,20 @@ export const useGetMovie = (
   } = {},
   condition: boolean = true
 ) => {
-  const { state, fetch, refetch, setData } = useFetch<IMovie[]>(MOVIE_URL, {
-    params: params,
-  });
+  const { count, page, title, genre } = params;
+  const requestConfig = useMemo(
+    () => ({ params: { count, page, title, genre } }),
+    [count, page, title, genre]
+  );
+  const { state, fetch, refetch, setData } = useFetch<IMovie[]>(MOVIE_URL, requestConfig);
 
   useEffect(() => {
     if (condition) {
-      fetch();
+      void fetch();
+    } else {
+      setData(null);
     }
-  }, [condition, params.count, params.page, params.title, params.genre, fetch]);
+  }, [condition, requestConfig, fetch, setData]);
 
   return { ...state, refetch, setData };
 };

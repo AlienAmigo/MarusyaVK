@@ -44,6 +44,9 @@ describe('auth session initialization', () => {
     const firstCheck = store.dispatch(checkAuth());
     const duplicateCheck = store.dispatch(checkAuth());
 
+    expect(store.getState().auth.isAuthChecking).toBe(true);
+    expect(store.getState().auth.isLoading).toBe(false);
+
     await Promise.all([firstCheck, duplicateCheck]);
 
     expect(requestCount).toBe(1);
@@ -61,10 +64,13 @@ describe('auth session initialization', () => {
       user,
       isAuthenticated: true,
       isLoading: false,
+      isAuthChecking: false,
       authChecked: true,
       error: null,
       authCheckError: null,
       favorites: user.favorites,
+      activeRequestId: null,
+      authCheckRequestId: null,
     };
     const store = configureStore({
       reducer: { auth: authReducer },
@@ -80,21 +86,38 @@ describe('auth session initialization', () => {
     expect(state.favorites).toEqual([7, 8]);
   });
 
+  it('ignores a stale auth check after logout', () => {
+    let state = authReducer(undefined, checkAuth.pending('check-request', undefined));
+    state = authReducer(state, logout.pending('logout-request', undefined));
+    state = authReducer(state, logout.fulfilled(undefined, 'logout-request', undefined));
+    state = authReducer(state, checkAuth.fulfilled(user, 'check-request', undefined));
+
+    expect(state.user).toBeNull();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.favorites).toEqual([]);
+    expect(state.isAuthChecking).toBe(false);
+    expect(state.authCheckRequestId).toBeNull();
+  });
+
   it('keeps the current session after a rejected logout request', () => {
     const currentState: AuthState = {
       user,
       isAuthenticated: true,
       isLoading: false,
+      isAuthChecking: false,
       authChecked: true,
       error: null,
       authCheckError: null,
       favorites: user.favorites,
+      activeRequestId: null,
+      authCheckRequestId: null,
     };
 
-    const state = authReducer(currentState, {
-      type: logout.rejected.type,
-      payload: 'Network error',
-    });
+    const pendingState = authReducer(currentState, logout.pending('logout-request', undefined));
+    const state = authReducer(
+      pendingState,
+      logout.rejected(null, 'logout-request', undefined, 'Network error')
+    );
 
     expect(state.user).toEqual(user);
     expect(state.isAuthenticated).toBe(true);

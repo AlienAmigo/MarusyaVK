@@ -5,13 +5,15 @@ import { MOVIE_BY_ID_URL } from '@config';
 import type { IMovie } from '@/types';
 
 export const useGetMovieById = (id?: number) => {
-  const { state, fetch, refetch } = useFetch<IMovie>(id ? MOVIE_BY_ID_URL(id) : '');
+  const { state, fetch, refetch, setData } = useFetch<IMovie>(id ? MOVIE_BY_ID_URL(id) : '');
 
   useEffect(() => {
     if (id) {
-      fetch();
+      void fetch();
+    } else {
+      setData(null);
     }
-  }, [id, fetch]);
+  }, [id, fetch, setData]);
 
   return { ...state, refetch };
 };

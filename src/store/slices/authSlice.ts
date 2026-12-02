@@ -7,10 +7,13 @@ export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isAuthChecking: boolean;
   authChecked: boolean;
   error: string | null;
   authCheckError: string | null;
   favorites: number[];
+  activeRequestId: string | null;
+  authCheckRequestId: string | null;
 }
 
 interface AuthCheckThunkConfig {
@@ -22,17 +25,20 @@ const initialState: AuthState = {
   user: null,
   isAuthenticated: false,
   isLoading: false,
+  isAuthChecking: false,
   authChecked: false,
   error: null,
   authCheckError: null,
   favorites: [],
+  activeRequestId: null,
+  authCheckRequestId: null,
 };
 
 export const login = createAsyncThunk<User, LoginData, { rejectValue: string }>(
   'auth/login',
-  async (loginData, { rejectWithValue }) => {
+  async (loginData, { rejectWithValue, signal }) => {
     try {
-      return await authService.login(loginData);
+      return await authService.login(loginData, signal);
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка авторизации'));
     }
@@ -41,9 +47,9 @@ export const login = createAsyncThunk<User, LoginData, { rejectValue: string }>(
 
 export const register = createAsyncThunk<User, RegisterData, { rejectValue: string }>(
   'auth/register',
-  async (registerData, { rejectWithValue }) => {
+  async (registerData, { rejectWithValue, signal }) => {
     try {
-      return await authService.register(registerData);
+      return await authService.register(registerData, signal);
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка регистрации'));
     }
@@ -52,9 +58,9 @@ export const register = createAsyncThunk<User, RegisterData, { rejectValue: stri
 
 export const logout = createAsyncThunk<void, void, { rejectValue: string }>(
   'auth/logout',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, signal }) => {
     try {
-      await authService.logout();
+      await authService.logout(signal);
     } catch (error: unknown) {
       return rejectWithValue(getApiErrorMessage(error, 'Ошибка выхода'));
     }
@@ -63,9 +69,9 @@ export const logout = createAsyncThunk<void, void, { rejectValue: string }>(
 
 export const checkAuth = createAsyncThunk<User | null, void, AuthCheckThunkConfig>(
   'auth/checkAuth',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, signal }) => {
     try {
-      return await authService.checkAuth();
+      return await authService.checkAuth(signal);
     } catch (error: unknown) {
       return rejectWithValue(
         getApiErrorMessage(error, 'Не удалось проверить авторизацию. Повторите попытку.')
@@ -73,7 +79,10 @@ export const checkAuth = createAsyncThunk<User | null, void, AuthCheckThunkConfi
     }
   },
   {
-    condition: (_, { getState }) => !getState().auth.isLoading,
+    condition: (_, { getState }) => {
+      const { isAuthChecking, isLoading } = getState().auth;
+      return !isAuthChecking && !isLoading;
+    },
   }
 );
 
@@ -101,11 +110,16 @@ const authSlice = createSlice({
   },
   extraReducers: builder => {
     builder
-      .addCase(login.pending, state => {
+      .addCase(login.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.activeRequestId = action.meta.requestId;
+        state.isAuthChecking = false;
+        state.authCheckRequestId = null;
       })
       .addCase(login.fulfilled, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthenticated = true;
@@ -113,20 +127,29 @@ const authSlice = createSlice({
         state.error = null;
         state.authCheckError = null;
         state.favorites = action.payload.favorites;
+        state.activeRequestId = null;
       })
       .addCase(login.rejected, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка авторизации';
         state.isAuthenticated = false;
         state.authChecked = true;
         state.user = null;
         state.favorites = [];
+        state.activeRequestId = null;
       })
-      .addCase(register.pending, state => {
+      .addCase(register.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.activeRequestId = action.meta.requestId;
+        state.isAuthChecking = false;
+        state.authCheckRequestId = null;
       })
       .addCase(register.fulfilled, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthenticated = true;
@@ -134,47 +157,67 @@ const authSlice = createSlice({
         state.error = null;
         state.authCheckError = null;
         state.favorites = action.payload.favorites;
+        state.activeRequestId = null;
       })
       .addCase(register.rejected, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка регистрации';
         state.isAuthenticated = false;
         state.authChecked = true;
         state.user = null;
         state.favorites = [];
+        state.activeRequestId = null;
       })
-      .addCase(logout.pending, state => {
+      .addCase(logout.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.activeRequestId = action.meta.requestId;
+        state.isAuthChecking = false;
+        state.authCheckRequestId = null;
       })
-      .addCase(logout.fulfilled, state => {
+      .addCase(logout.fulfilled, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.user = null;
         state.isAuthenticated = false;
         state.authChecked = true;
         state.error = null;
         state.favorites = [];
+        state.activeRequestId = null;
       })
       .addCase(logout.rejected, (state, action) => {
+        if (state.activeRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка выхода';
+        state.activeRequestId = null;
       })
-      .addCase(checkAuth.pending, state => {
-        state.isLoading = true;
+      .addCase(checkAuth.pending, (state, action) => {
+        state.isAuthChecking = true;
         state.authCheckError = null;
+        state.authCheckRequestId = action.meta.requestId;
       })
       .addCase(checkAuth.fulfilled, (state, action) => {
-        state.isLoading = false;
+        if (state.authCheckRequestId !== action.meta.requestId) return;
+
+        state.isAuthChecking = false;
         state.user = action.payload;
         state.isAuthenticated = !!action.payload;
         state.authChecked = true;
         state.authCheckError = null;
         state.favorites = action.payload?.favorites ?? [];
+        state.authCheckRequestId = null;
       })
       .addCase(checkAuth.rejected, (state, action) => {
-        state.isLoading = false;
+        if (state.authCheckRequestId !== action.meta.requestId) return;
+
+        state.isAuthChecking = false;
         state.authChecked = true;
         state.authCheckError = action.payload ?? 'Не удалось проверить авторизацию';
+        state.authCheckRequestId = null;
       });
   },
 });

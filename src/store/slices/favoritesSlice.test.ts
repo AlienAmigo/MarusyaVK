@@ -1,7 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { configureStore } from '@reduxjs/toolkit';
+import { delay, http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { BASE_URL, FAVORITES_URL } from '@config';
 import type { IMovie } from '@types';
-import { checkAuth, login, logout, register } from './authSlice';
-import favoritesReducer, { fetchFavorites, type FavoritesState } from './favoritesSlice';
+import type { User } from '@services/authService';
+import authReducer, { checkAuth, login, logout, register } from './authSlice';
+import favoritesReducer, {
+  addToFavorites,
+  fetchFavorites,
+  type FavoritesState,
+} from './favoritesSlice';
 
 const createMovie = (id: number): IMovie => ({
   id,
@@ -36,21 +45,29 @@ const createPopulatedState = (): FavoritesState => ({
   items: [createMovie(1)],
   isLoading: false,
   error: null,
+  activeRequestId: null,
 });
 
 describe('favorites account isolation', () => {
   it('removes stale items when a new favorites request starts', () => {
-    const state = favoritesReducer(createPopulatedState(), { type: fetchFavorites.pending.type });
+    const state = favoritesReducer(
+      createPopulatedState(),
+      fetchFavorites.pending('fetch-request', undefined)
+    );
 
     expect(state.items).toEqual([]);
     expect(state.isLoading).toBe(true);
   });
 
   it('does not retain stale items after a failed favorites request', () => {
-    const state = favoritesReducer(createPopulatedState(), {
-      type: fetchFavorites.rejected.type,
-      payload: 'Network error',
-    });
+    const pendingState = favoritesReducer(
+      createPopulatedState(),
+      fetchFavorites.pending('fetch-request', undefined)
+    );
+    const state = favoritesReducer(
+      pendingState,
+      fetchFavorites.rejected(null, 'fetch-request', undefined, 'Network error')
+    );
 
     expect(state.items).toEqual([]);
     expect(state.isLoading).toBe(false);
@@ -61,12 +78,122 @@ describe('favorites account isolation', () => {
     ['login starts', login.pending.type],
     ['registration starts', register.pending.type],
     ['logout succeeds', logout.fulfilled.type],
-    ['auth check completes', checkAuth.fulfilled.type],
+    ['auth check starts', checkAuth.pending.type],
   ])('clears account-scoped items when %s', (_, actionType) => {
     const state = favoritesReducer(createPopulatedState(), { type: actionType });
 
     expect(state.items).toEqual([]);
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
+  });
+
+  it('ignores a stale favorites response after logout', () => {
+    const pendingState = favoritesReducer(
+      createPopulatedState(),
+      fetchFavorites.pending('fetch-request', undefined)
+    );
+    const loggedOutState = favoritesReducer(pendingState, { type: logout.fulfilled.type });
+    const state = favoritesReducer(
+      loggedOutState,
+      fetchFavorites.fulfilled([createMovie(2)], 'fetch-request', undefined)
+    );
+
+    expect(state.items).toEqual([]);
+    expect(state.isLoading).toBe(false);
+    expect(state.activeRequestId).toBeNull();
+  });
+
+  it('accepts only the latest favorites response', () => {
+    let state = favoritesReducer(
+      createPopulatedState(),
+      fetchFavorites.pending('first-request', undefined)
+    );
+    state = favoritesReducer(state, fetchFavorites.pending('second-request', undefined));
+    state = favoritesReducer(
+      state,
+      fetchFavorites.fulfilled([createMovie(1)], 'first-request', undefined)
+    );
+
+    expect(state.items).toEqual([]);
+    expect(state.isLoading).toBe(true);
+
+    state = favoritesReducer(
+      state,
+      fetchFavorites.fulfilled([createMovie(2)], 'second-request', undefined)
+    );
+
+    expect(state.items.map(item => item.id)).toEqual([2]);
+    expect(state.isLoading).toBe(false);
+  });
+
+  it('ignores a stale favorite mutation after logout', () => {
+    const pendingState = favoritesReducer(
+      createPopulatedState(),
+      addToFavorites.pending('add-request', 2)
+    );
+    const loggedOutState = favoritesReducer(pendingState, { type: logout.fulfilled.type });
+    const state = favoritesReducer(
+      loggedOutState,
+      addToFavorites.fulfilled(createMovie(2), 'add-request', 2)
+    );
+
+    expect(state.items).toEqual([]);
+    expect(state.isLoading).toBe(false);
+  });
+});
+
+describe('favorites request ownership', () => {
+  const server = setupServer();
+  const user: User = {
+    id: 1,
+    email: 'user@example.com',
+    name: 'Test',
+    surname: 'User',
+    favorites: [1],
+  };
+
+  beforeAll(() => {
+    server.listen();
+  });
+
+  afterEach(() => {
+    server.resetHandlers();
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('does not restore favorite data when a mutation finishes after logout', async () => {
+    server.use(
+      http.post(`${BASE_URL}${FAVORITES_URL}`, async () => {
+        await delay(25);
+        return HttpResponse.json(createMovie(2));
+      })
+    );
+
+    const initialAuthState = authReducer(undefined, { type: 'test/init' });
+    const store = configureStore({
+      reducer: { auth: authReducer, favorites: favoritesReducer },
+      preloadedState: {
+        auth: {
+          ...initialAuthState,
+          user,
+          isAuthenticated: true,
+          authChecked: true,
+          favorites: user.favorites,
+        },
+      },
+    });
+
+    const request = store.dispatch(addToFavorites(2));
+    store.dispatch(logout.pending('logout-request', undefined));
+    store.dispatch(logout.fulfilled(undefined, 'logout-request', undefined));
+    await request;
+
+    expect(store.getState().auth.user).toBeNull();
+    expect(store.getState().auth.favorites).toEqual([]);
+    expect(store.getState().favorites.items).toEqual([]);
+    expect(store.getState().favorites.activeRequestId).toBeNull();
   });
 });

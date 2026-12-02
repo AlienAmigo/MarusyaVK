@@ -1,36 +1,154 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AxiosRequestConfig } from 'axios';
 import axiosInstance from '@services/axiosInstance';
 
-export const useFetch = <T = unknown>(url = '', props: AxiosRequestConfig = {}) => {
+const EMPTY_REQUEST_CONFIG: AxiosRequestConfig = {};
+
+interface IActiveRequest {
+  id: number;
+  controller: AbortController;
+  url: string;
+  config: AxiosRequestConfig;
+  promise: Promise<void>;
+}
+
+export const useFetch = <T = unknown>(
+  url = '',
+  props: AxiosRequestConfig = EMPTY_REQUEST_CONFIG
+) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [data, setData] = useState<T | null>(null);
-  const serializedProps = JSON.stringify(props);
+  const [data, setDataState] = useState<T | null>(null);
 
-  const fetch = useCallback(async () => {
-    if (!url) return;
+  const latestRequest = useRef({ url, config: props });
+  const activeRequest = useRef<IActiveRequest | null>(null);
+  const requestId = useRef(0);
+  const isMounted = useRef(false);
 
-    setIsLoading(true);
-    setError(null);
+  latestRequest.current = { url, config: props };
 
-    try {
-      const requestConfig = JSON.parse(serializedProps) as AxiosRequestConfig;
-      const response = await axiosInstance(url, {
-        method: 'get',
-        ...requestConfig,
-      });
-      setData(response.data);
-    } catch (err) {
-      setError(err as Error);
-    } finally {
+  const cancel = useCallback(() => {
+    requestId.current += 1;
+
+    const request = activeRequest.current;
+    activeRequest.current = null;
+    request?.controller.abort();
+
+    if (request && isMounted.current) {
       setIsLoading(false);
     }
-  }, [url, serializedProps]);
+  }, []);
 
-  const refetch = useCallback(() => {
-    return fetch();
-  }, [fetch]);
+  useEffect(() => {
+    isMounted.current = true;
 
-  return { state: { isLoading, error, data }, fetch, refetch, setData };
+    return () => {
+      isMounted.current = false;
+
+      // StrictMode сразу монтирует эффект повторно; в этом случае запрос переиспользуется.
+      queueMicrotask(() => {
+        if (!isMounted.current) {
+          cancel();
+        }
+      });
+    };
+  }, [cancel]);
+
+  const fetch = useCallback((): Promise<void> => {
+    const { url: currentUrl, config: currentConfig } = latestRequest.current;
+
+    if (!currentUrl) {
+      cancel();
+
+      if (isMounted.current) {
+        setError(null);
+        setDataState(null);
+      }
+
+      return Promise.resolve();
+    }
+
+    const previousRequest = activeRequest.current;
+
+    if (
+      previousRequest &&
+      previousRequest.url === currentUrl &&
+      previousRequest.config === currentConfig
+    ) {
+      return previousRequest.promise;
+    }
+
+    previousRequest?.controller.abort();
+
+    const controller = new AbortController();
+    const currentRequestId = requestId.current + 1;
+    requestId.current = currentRequestId;
+
+    if (isMounted.current) {
+      setIsLoading(true);
+      setError(null);
+      setDataState(null);
+    }
+
+    const promise = axiosInstance(currentUrl, {
+      method: 'get',
+      ...currentConfig,
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!isMounted.current || requestId.current !== currentRequestId) {
+          return;
+        }
+
+        setDataState(response.data);
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isMounted.current ||
+          requestId.current !== currentRequestId ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        setError(
+          requestError instanceof Error ? requestError : new Error('Не удалось выполнить запрос')
+        );
+      })
+      .finally(() => {
+        if (activeRequest.current?.id !== currentRequestId) {
+          return;
+        }
+
+        activeRequest.current = null;
+
+        if (isMounted.current) {
+          setIsLoading(false);
+        }
+      });
+
+    activeRequest.current = {
+      id: currentRequestId,
+      controller,
+      url: currentUrl,
+      config: currentConfig,
+      promise,
+    };
+
+    return promise;
+  }, [cancel]);
+
+  const setData = useCallback<Dispatch<SetStateAction<T | null>>>(
+    value => {
+      cancel();
+
+      if (isMounted.current) {
+        setDataState(value);
+      }
+    },
+    [cancel]
+  );
+
+  return { state: { isLoading, error, data }, fetch, refetch: fetch, cancel, setData };
 };

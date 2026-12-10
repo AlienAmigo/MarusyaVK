@@ -2,8 +2,9 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 100vw;
+  min-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--cl-page-bg);
 
   &__main {

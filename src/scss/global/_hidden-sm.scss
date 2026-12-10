@@ -2,6 +2,7 @@
 
 .hidden-sm {
   @include mx.vp-992 {
-    display: none;
+    // Утилита обязана побеждать display из CSS-модулей независимо от порядка правил в сборке.
+    display: none !important;
   }
 }

@@ -78,6 +78,7 @@
     max-width: 35rem;
     height: max-content;
     max-height: calc(100vh - 6rem - 27rem);
+    max-height: calc(100dvh - 6rem - 27rem);
     padding: 0.5rem;
     border-radius: 0.5rem;
     background-color: var(--cl-bg-secondary);

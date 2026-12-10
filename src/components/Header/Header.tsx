@@ -52,7 +52,7 @@ export const Header: React.FC<IHeader> = ({ className }) => {
       </NavLink>
       <nav className={st.Header__nav}>
         <ul className={mainClasses}>
-          <li className={classNames(st['Header__nav-item'], st['Header__nav-item--hidden-sm'])}>
+          <li className={classNames(st['Header__nav-item'], 'hidden-sm')}>
             <NavLink to={routesEnum.HOME} className={linkClasses}>
               <span className={st['Header__nav-item-title']}>Главная</span>
             </NavLink>

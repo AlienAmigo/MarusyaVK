@@ -13,10 +13,10 @@
   body {
     display: flex;
     flex-direction: column;
-    min-width: 320px;
-    width: 100vw;
+    width: 100%;
+    // 100dvh учитывает динамические панели мобильных браузеров; строка с vh — fallback.
     min-height: 100vh;
-    overflow-x: hidden;
+    min-height: 100dvh;
   }
 
   main {

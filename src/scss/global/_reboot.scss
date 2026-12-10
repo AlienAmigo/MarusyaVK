@@ -1,13 +1,18 @@
-:root {
-  *,
-  *::after,
-  *::before {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    transition: all 0.35s ease-in;
-  }
+// Универсальный сброс намеренно лежит на верхнем уровне: вложенность в :root
+// давала бы ему специфичность (0,1,0) наравне с классами компонентов, и порядок
+// листов в бандле решал бы, применятся ли padding/margin/transition компонентов.
+// На уровне (0,0,0) сброс проигрывает любому правилу компонента и побеждает
+// только UA-дефолты.
+*,
+*::after,
+*::before {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  transition: all 0.35s ease-in;
+}
 
+:root {
   background-color: var(--cl-bg-secondary);
 
   body {

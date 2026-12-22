@@ -7,9 +7,15 @@ export interface ILoaderProps {
   className?: string;
   stretch?: boolean;
   center?: boolean;
+  /**
+   * Доступное имя статуса загрузки: при label спиннер объявляется как role="status".
+   * Без label спиннер декоративный (aria-hidden), чтобы не участвовать в именах
+   * ссылок и карточек, внутри которых он отрисован.
+   */
+  label?: string;
 }
 
-export const Loader: React.FC<ILoaderProps> = ({ stretch, center, className }) => {
+export const Loader: React.FC<ILoaderProps> = ({ stretch, center, className, label }) => {
   const classes = classNames(
     st.Loader,
     { [st['Loader--stretch']]: stretch, [st['Loader--center']]: center },
@@ -17,7 +23,12 @@ export const Loader: React.FC<ILoaderProps> = ({ stretch, center, className }) =
   );
 
   return (
-    <div className={classes}>
+    <div
+      className={classes}
+      role={label ? 'status' : undefined}
+      aria-live={label ? 'polite' : undefined}
+    >
+      {label && <span className="visually-hidden">{label}</span>}
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 100 100"
@@ -25,6 +36,7 @@ export const Loader: React.FC<ILoaderProps> = ({ stretch, center, className }) =
         width="30"
         height="30"
         className={st.Loader__spinner}
+        aria-hidden="true"
       >
         <g data-idx="1">
           <circle

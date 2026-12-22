@@ -17,8 +17,11 @@ export const Layout: React.FC<ILayoutProps> = ({ className, children }) => {
 
   return (
     <div className={classes}>
+      <a className="skip-link" href="#main-content">
+        Перейти к содержимому
+      </a>
       <Header />
-      <main className={mainClasses}>
+      <main id="main-content" className={mainClasses}>
         <Outlet context={children} />
       </main>
       <Footer />

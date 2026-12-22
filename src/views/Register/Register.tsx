@@ -113,8 +113,10 @@ const Register: React.FC<IRegisterProps> = ({ className }) => {
 
   return (
     <>
-      <h1 className={'visually-hidden'}>Регистрация</h1>
-      <AuthRegModal className={classes}>
+      <h1 className={'visually-hidden'} id="register-page-title">
+        Регистрация
+      </h1>
+      <AuthRegModal className={classes} ariaLabelledBy="register-page-title">
         <form
           method="post"
           onSubmit={handleOnSubmit}

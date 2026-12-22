@@ -80,8 +80,10 @@ const Auth: React.FC<IAuthProps> = ({ className }) => {
 
   return (
     <>
-      <h1 className={'visually-hidden'}>Авторизация</h1>
-      <AuthRegModal className={classes}>
+      <h1 className={'visually-hidden'} id="auth-page-title">
+        Авторизация
+      </h1>
+      <AuthRegModal className={classes} ariaLabelledBy="auth-page-title">
         <form
           method="post"
           onSubmit={handleOnSubmit}

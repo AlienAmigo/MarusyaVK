@@ -12,9 +12,16 @@ import st from './AuthRegModal.module.scss';
 
 export interface IAuthRegModalProps extends React.PropsWithChildren {
   className?: string;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
 }
 
-export const AuthRegModal: React.FC<IAuthRegModalProps> = ({ className, children }) => {
+export const AuthRegModal: React.FC<IAuthRegModalProps> = ({
+  className,
+  children,
+  ariaLabel,
+  ariaLabelledBy,
+}) => {
   const classes = classNames(st.AuthRegModal, className);
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,6 +41,8 @@ export const AuthRegModal: React.FC<IAuthRegModalProps> = ({ className, children
       closeModal={handleOnClose}
       enableCloseByOutsideClick={false}
       enableCloseOnEscapeKeydown={false}
+      ariaLabel={ariaLabel}
+      ariaLabelledBy={ariaLabelledBy}
     >
       <Link to={routesEnum.HOME} className={st.AuthRegModal__logo}>
         <Logo theme={LogoThemeEnum.LIGHT} className={st['AuthRegModal__logo-img']} />

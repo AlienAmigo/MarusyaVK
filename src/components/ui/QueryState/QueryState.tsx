@@ -38,9 +38,8 @@ export const QueryState: React.FC<IQueryStateProps> = ({
 
   if (isLoading) {
     return (
-      <div className={classes} role="status" aria-live="polite">
-        <Loader stretch />
-        <span className="visually-hidden">{loadingText}</span>
+      <div className={classes}>
+        <Loader stretch label={loadingText} />
       </div>
     );
   }

@@ -154,4 +154,24 @@ describe('TrailerModal', () => {
       document.head.querySelector('script[src="https://www.youtube.com/iframe_api"]')
     ).toBeNull();
   });
+
+  it('keeps the loaded player reachable from the keyboard inside the dialog', () => {
+    const instances = installYouTubeApi();
+    render(<TrailerModal youTubeId="abc123" movieTitle="Movie" closeModal={() => {}} />);
+
+    act(() => {
+      instances[0].options.events.onReady({ target: instances[0].player });
+    });
+
+    const dialog = screen.getByRole('dialog', { name: 'Трейлер фильма «Movie»' });
+    const player = screen.getByTitle('Трейлер фильма «Movie»');
+    const closeButton = screen.getByRole('button', { name: 'Закрыть' });
+
+    // Фокус при открытии уже внутри диалога, а Tab с плеера возвращается на кнопку закрытия.
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    player.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeButton);
+  });
 });

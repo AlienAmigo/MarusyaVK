@@ -30,6 +30,7 @@
     flex-direction: column;
     position: relative;
     width: max-content;
+    min-width: 0;
     max-width: calc(100% - 2 * 6rem);
     height: max-content;
     max-height: 100%;
@@ -81,7 +82,7 @@
     &--basic {
       #{$root} {
         &__window {
-          min-width: 420px;
+          min-width: min(420px, 100%);
           width: var(--modal-width, max-content);
           max-width: calc(100% - 2 * 1rem);
           min-height: 450px;
@@ -94,8 +95,10 @@
           @include mx.vp-992 {
             margin: 0 1.25rem;
             padding: 4rem 1.25rem;
-            min-width: 335px;
-            max-width: unset;
+            // min-width выше перебивает max-width на узких экранах, поэтому
+            // на мобильных модалка сжимается до доступной ширины.
+            min-width: 0;
+            max-width: calc(100% - 2 * 1.25rem);
           }
         }
 

@@ -14,7 +14,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const location = useLocation();
 
   if (!authChecked || isAuthChecking) {
-    return <Loader center />;
+    return <Loader center label="Проверка авторизации" />;
   }
 
   if (authCheckError) {

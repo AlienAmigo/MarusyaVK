@@ -70,7 +70,12 @@ export const TrailerModal: React.FC<ITrailerModalProps> = props => {
 
   if (!trimmedYouTubeId) {
     return (
-      <ModalWindow className={classes} {...windowProps} theme={ModalWindowThemeEnum.PREVIEW}>
+      <ModalWindow
+        className={classes}
+        {...windowProps}
+        theme={ModalWindowThemeEnum.PREVIEW}
+        ariaLabel={videoTitle}
+      >
         <p className={st.TrailerModal__message} role="status">
           Трейлер недоступен
         </p>
@@ -79,8 +84,13 @@ export const TrailerModal: React.FC<ITrailerModalProps> = props => {
   }
 
   return (
-    <ModalWindow className={classes} {...windowProps} theme={ModalWindowThemeEnum.PREVIEW}>
-      {status === 'loading' && <Loader stretch />}
+    <ModalWindow
+      className={classes}
+      {...windowProps}
+      theme={ModalWindowThemeEnum.PREVIEW}
+      ariaLabel={videoTitle}
+    >
+      {status === 'loading' && <Loader stretch label="Загрузка трейлера" />}
       {status === 'error' ? (
         <div className={st.TrailerModal__error} role="alert">
           <p>Не удалось загрузить трейлер.</p>
@@ -94,6 +104,8 @@ export const TrailerModal: React.FC<ITrailerModalProps> = props => {
           ref={iframeRef}
           className={videoClasses}
           title={videoTitle}
+          // Скрытый iframe не должен участвовать в фокус-трапе диалога.
+          hidden={status !== 'loaded'}
           allowFullScreen
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           src={videoLink}

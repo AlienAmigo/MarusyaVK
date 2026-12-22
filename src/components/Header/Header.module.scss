@@ -82,7 +82,7 @@
       height: 1px;
       background-color: var(--cl-main);
       transform: translateX(-50%);
-      transition: all var(--time-020) ease-in-out;
+      transition: max-width var(--time-020) ease-in-out;
 
       @include mx.vp-992 {
         display: none;

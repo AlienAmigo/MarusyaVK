@@ -37,13 +37,13 @@
     &::placeholder {
       opacity: 1;
       color: var(--cl-content-placeholder);
-      transition: all var(--time-035) ease-in-out;
+      transition: opacity var(--time-035) ease-in-out;
     }
 
     &:focus {
       &::placeholder {
         opacity: 0;
-        transition: all var(--time-035) ease-in-out;
+        transition: opacity var(--time-035) ease-in-out;
       }
     }
   }

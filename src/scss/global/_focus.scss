@@ -1,0 +1,16 @@
+// Единый видимый фокус для всех интерактивных элементов, включая встроенные
+// фреймы плееров; компоненты могут уточнять вид, но не должны оставлять фокус невидимым.
+:is(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  iframe,
+  [role='button'],
+  [tabindex]
+):focus-visible {
+  outline: 2px solid var(--cl-main);
+  outline-offset: 2px;
+}

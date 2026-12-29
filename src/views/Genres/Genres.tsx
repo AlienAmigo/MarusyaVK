@@ -16,7 +16,14 @@ export interface IGenres {
 const Genres: React.FC<IGenres> = ({ className }) => {
   const classes = classNames(st.Genres, className);
 
-  const { data: genresList, genrePosters, isLoading, error, refetch } = useGetGenres();
+  const {
+    data: genresList,
+    genrePosters,
+    isLoading,
+    isLoadingPosters,
+    error,
+    refetch,
+  } = useGetGenres();
 
   const posterMap = genrePosters.reduce(
     (acc, item) => {
@@ -40,7 +47,11 @@ const Genres: React.FC<IGenres> = ({ className }) => {
         <ul className={st.Genres__list}>
           {genresList?.map(item => (
             <li key={item} className={st['Genres__list-item']}>
-              <GenreCard genre={item} imgUrl={posterMap[item] || ''} />
+              <GenreCard
+                genre={item}
+                imgUrl={posterMap[item] || ''}
+                isPosterLoading={isLoadingPosters && !posterMap[item]}
+              />
             </li>
           ))}
         </ul>

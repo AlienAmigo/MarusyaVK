@@ -17,8 +17,8 @@ export const BackButton: React.FC<IBackButtonProps> = ({ className }) => {
   const navigate = useNavigate();
 
   return (
-    <button className={classes} type={'button'} onClick={() => navigate(-1)}>
-      <ChevronImg className={st.BackButton__img} />
+    <button className={classes} type={'button'} onClick={() => navigate(-1)} aria-label="Назад">
+      <ChevronImg className={st.BackButton__img} aria-hidden="true" />
     </button>
   );
 };

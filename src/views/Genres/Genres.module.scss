@@ -12,10 +12,14 @@
 
   &__list {
     @include mx.card-list();
+    // Список с align-self: center иначе сжимается до ширины карточки 335 px и выходит за край экрана.
+    width: 100%;
   }
 
   &__list-item {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
   }
 }

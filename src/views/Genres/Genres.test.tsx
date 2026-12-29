@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOVIE_GENRES_URL } from '@config';
 import Genres from './Genres';
@@ -35,5 +36,34 @@ describe('Genres request states', () => {
       MOVIE_GENRES_URL,
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  it('renders named genre links before their posters finish loading', async () => {
+    let resolvePoster!: (value: { data: unknown[] }) => void;
+    const posterPromise = new Promise<{ data: unknown[] }>(resolve => {
+      resolvePoster = resolve;
+    });
+
+    getMock.mockImplementation((_url: string, config?: { params?: { genre?: string } }) => {
+      if (!config?.params?.genre) return Promise.resolve({ data: ['drama', 'comedy'] });
+      return posterPromise;
+    });
+
+    render(
+      <MemoryRouter>
+        <Genres />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /drama/ })).toBeTruthy();
+    });
+    expect(screen.getByRole('link', { name: /comedy/ })).toBeTruthy();
+    expect(screen.queryByText('Изображение недоступно')).toBeNull();
+
+    resolvePoster({ data: [{ backdropUrl: 'https://img.test/drama.jpg' }] });
+    await waitFor(() => {
+      expect(document.querySelector('img[src="https://img.test/drama.jpg"]')).not.toBeNull();
+    });
   });
 });

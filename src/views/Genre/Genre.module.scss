@@ -2,6 +2,8 @@
 
 .Genre {
   display: grid;
+  // minmax(0, 1fr) не даёт implicit auto-колонке расти до max-content карточек 305 px.
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: max-content 1fr;
   padding: 4rem 0 10rem;
 
@@ -11,11 +13,14 @@
 
   &__list {
     @include mx.card-list();
+    width: 100%;
   }
 
   &__item {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
   }
 
   &__more-btn {

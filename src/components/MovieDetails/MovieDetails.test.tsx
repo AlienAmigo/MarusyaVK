@@ -28,4 +28,18 @@ describe('MovieDetails trailer availability', () => {
     expect(button.getAttribute('title')).toBe('Трейлер недоступен');
     expect(screen.queryByTitle('Трейлер фильма «Movie»')).toBeNull();
   });
+
+  it('gives the icon-only random movie refresh button an accessible name', () => {
+    const store = configureStore({ reducer: { auth: authReducer, favorites: favoritesReducer } });
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <MovieDetails id={1} title="Movie" onRefresh={() => {}} />
+        </MemoryRouter>
+      </Provider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Показать другой фильм' })).toBeTruthy();
+  });
 });

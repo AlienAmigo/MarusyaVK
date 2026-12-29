@@ -5,6 +5,7 @@
   align-items: center;
   justify-content: center;
   width: var(--movie-card-width);
+  max-width: 100%;
   height: var(--movie-card-height);
   border-radius: 1rem;
   border: 1px solid var(--cl-border-primary);

@@ -104,8 +104,9 @@ export const MovieDetails: React.FC<IMovieDetailsProps> = props => {
               variant={VariantEnum.PRIMARY}
               className={'hidden-sm'}
               onClick={onRefresh}
+              aria-label="Показать другой фильм"
             >
-              <RefreshImg />
+              <RefreshImg aria-hidden="true" />
             </Button>
           )}
         </div>

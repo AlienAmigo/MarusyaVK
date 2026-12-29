@@ -72,8 +72,14 @@ const GenreContent: React.FC<IGenreContentProps> = ({ className, genre }) => {
       >
         <ul className={st.Genre__list}>
           {allMovies.map(item => (
-            <li key={item.id}>
-              <MovieCard {...item} />
+            <li key={item.id} className={st.Genre__item}>
+              <MovieCard
+                {...item}
+                alt={item.title}
+                fallback={item.title}
+                loading="lazy"
+                decoding="async"
+              />
             </li>
           ))}
         </ul>

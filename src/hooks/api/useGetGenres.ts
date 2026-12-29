@@ -14,6 +14,18 @@ interface IGenresRequest {
   promise: Promise<void>;
 }
 
+// Ограничиваем параллелизм, чтобы десятки постеров не перегружали внешний API и канал браузера.
+const POSTER_CONCURRENCY = 4;
+
+// Постеры жанров публичные и редко меняются: кеш в памяти вкладки позволяет возвращаться
+// на страницу жанров без повторной серии запросов.
+const genrePosterCache = new Map<string, string>();
+
+// Сброс кеша нужен изолированным тестам, чтобы не делить результаты между кейсами.
+export const clearGenrePostersCache = () => {
+  genrePosterCache.clear();
+};
+
 export const useGetGenres = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -57,44 +69,74 @@ export const useGetGenres = () => {
 
         if (genres.length === 0) return;
 
-        setIsLoadingPosters(true);
-
+        const cachedPosters: IGenrePosters[] = [];
         const usedPosters = new Set<string>();
-        const posters: IGenrePosters[] = [];
+        const uncachedGenres: string[] = [];
 
         for (const genre of genres) {
-          if (!isCurrentRequest()) return;
-
-          try {
-            const moviesResponse = await axiosInstance.get<IMovie[]>(MOVIE_URL, {
-              signal: controller.signal,
-              params: {
-                count: 10,
-                genre,
-              },
-            });
-
-            if (!isCurrentRequest()) return;
-
-            const movies = moviesResponse.data || [];
-            const uniqueMovie = movies.find(
-              movie => movie.backdropUrl && !usedPosters.has(movie.backdropUrl)
-            );
-            const backdropUrl = uniqueMovie?.backdropUrl ?? movies[0]?.backdropUrl;
-
-            if (backdropUrl) {
-              usedPosters.add(backdropUrl);
-              posters.push({ genre, imgUrl: backdropUrl });
-            }
-          } catch {
-            if (!isCurrentRequest()) return;
-            // Постер декоративный: ошибка одного жанра не отменяет остальные результаты.
+          const cachedUrl = genrePosterCache.get(genre);
+          if (cachedUrl) {
+            cachedPosters.push({ genre, imgUrl: cachedUrl });
+            usedPosters.add(cachedUrl);
+          } else {
+            uncachedGenres.push(genre);
           }
         }
 
-        if (isCurrentRequest()) {
-          setGenrePosters(posters);
+        if (cachedPosters.length > 0) {
+          setGenrePosters(cachedPosters);
         }
+
+        if (uncachedGenres.length === 0) return;
+
+        setIsLoadingPosters(true);
+        let nextIndex = 0;
+
+        const loadNextPoster = async () => {
+          while (nextIndex < uncachedGenres.length && isCurrentRequest()) {
+            const genre = uncachedGenres[nextIndex];
+            nextIndex += 1;
+
+            try {
+              const moviesResponse = await axiosInstance.get<IMovie[]>(MOVIE_URL, {
+                signal: controller.signal,
+                params: {
+                  count: 10,
+                  genre,
+                },
+              });
+
+              if (!isCurrentRequest()) return;
+
+              const movies = moviesResponse.data || [];
+              // Синхронный участок между проверкой usedPosters и add не прерывается
+              // параллельными воркерами, поэтому дубли кадров не появляются.
+              const uniqueMovie = movies.find(
+                movie => movie.backdropUrl && !usedPosters.has(movie.backdropUrl)
+              );
+              const backdropUrl = uniqueMovie?.backdropUrl ?? movies[0]?.backdropUrl;
+
+              if (!backdropUrl) continue;
+
+              usedPosters.add(backdropUrl);
+              genrePosterCache.set(genre, backdropUrl);
+              setGenrePosters(prev =>
+                prev.some(item => item.genre === genre)
+                  ? prev
+                  : [...prev, { genre, imgUrl: backdropUrl }]
+              );
+            } catch {
+              if (!isCurrentRequest() || controller.signal.aborted) return;
+              // Постер декоративный: ошибка одного жанра не отменяет остальные результаты.
+            }
+          }
+        };
+
+        await Promise.all(
+          Array.from({ length: Math.min(POSTER_CONCURRENCY, uncachedGenres.length) }, () =>
+            loadNextPoster()
+          )
+        );
       } catch (requestError: unknown) {
         if (isCurrentRequest()) {
           setError(
@@ -137,7 +179,9 @@ export const useGetGenres = () => {
   return {
     data: genresList,
     genrePosters,
-    isLoading: isLoading || isLoadingPosters,
+    // isLoading относится только к списку жанров: названия показываются сразу,
+    // а постеры догружаются прогрессивно и отражаются в isLoadingPosters.
+    isLoading,
     isLoadingGenres: isLoading,
     isLoadingPosters,
     error,

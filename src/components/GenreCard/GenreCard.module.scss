@@ -6,6 +6,7 @@
   align-items: center;
   justify-content: center;
   width: var(--genre-card-width);
+  max-width: 100%;
   height: var(--genre-card-height);
   border-radius: 1rem;
   border: 1px solid var(--cl-border-primary);
@@ -31,6 +32,10 @@
   &__img {
     display: flex;
     flex: 1;
+    width: 100%;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 
   &__title {
@@ -41,8 +46,5 @@
     height: 6rem;
     background-color: var(--cl-black);
     text-decoration: none;
-
-    @include mx.vp-992 {
-    }
   }
 }

@@ -21,7 +21,7 @@ export const Layout: React.FC<ILayoutProps> = ({ className, children }) => {
         Перейти к содержимому
       </a>
       <Header />
-      <main id="main-content" className={mainClasses}>
+      <main id="main-content" tabIndex={-1} className={mainClasses}>
         <Outlet context={children} />
       </main>
       <Footer />

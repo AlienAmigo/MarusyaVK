@@ -16,8 +16,8 @@ export const Footer: React.FC<IFooterProps> = ({ className }) => {
 
   return (
     <footer className={classes}>
-      {footerConfig.map((item, index) => (
-        <SocialButton key={index} href={item.href} icon={<item.icon />} />
+      {footerConfig.map(item => (
+        <SocialButton key={item.href} href={item.href} label={item.label} icon={<item.icon />} />
       ))}
     </footer>
   );

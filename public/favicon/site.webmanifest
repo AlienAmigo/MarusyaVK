@@ -1,6 +1,10 @@
 {
-  "name": "MyWebSite",
-  "short_name": "MySite",
+  "name": "MarusyaVK",
+  "short_name": "MarusyaVK",
+  "description": "Каталог фильмов: случайный фильм, Топ-10, поиск, жанры и избранное.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/favicon/web-app-manifest-192x192.png",
@@ -15,7 +19,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#393b3c",
+  "background_color": "#393b3c",
   "display": "standalone"
 }

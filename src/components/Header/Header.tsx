@@ -29,8 +29,8 @@ export const Header: React.FC<IHeader> = ({ className }) => {
     classNames(st['Header__nav-link'], { [st['Header__nav-link--active']]: isActive });
   const mainClasses = classNames(st['Header__nav-list']);
 
-  const searchFieldClasses = classNames(st['Header__search-field'], {
-    [st['Header__search-field--visible-sm']]: searchFieldMobileVisible,
+  const searchItemClasses = classNames(st['Header__search-item'], {
+    [st['Header__search-item--visible-sm']]: searchFieldMobileVisible,
   });
 
   const toggleSearchFieldBtnClasses = classNames(st['Header__nav-item-icon'], {
@@ -58,28 +58,32 @@ export const Header: React.FC<IHeader> = ({ className }) => {
             </NavLink>
           </li>
           <li className={st['Header__nav-item']}>
-            <NavLink to={routesEnum.GENRES} className={linkClasses}>
+            {/* На мобильном текст скрыт через display:none, поэтому имя ссылки дублирует aria-label. */}
+            <NavLink to={routesEnum.GENRES} className={linkClasses} aria-label="Жанры">
               <span className={st['Header__nav-item-title']}>Жанры</span>
-              <GenresImg className={st['Header__nav-item-icon']} />
+              <GenresImg className={st['Header__nav-item-icon']} aria-hidden="true" />
             </NavLink>
           </li>
-          <button
-            ref={searchToggleButtonRef}
-            className={toggleSearchFieldBtnClasses}
-            type={'button'}
-            onClick={toggleSearchField}
-            aria-label={searchFieldMobileVisible ? 'Закрыть поиск' : 'Открыть поиск'}
-            aria-expanded={searchFieldMobileVisible}
-            aria-controls="movie-search"
-          >
-            <SearchImg />
-          </button>
-          <SearchField
-            id="movie-search"
-            className={searchFieldClasses}
-            toggleSearchField={() => setSearchFieldMobileVisible(false)}
-            toggleButtonRef={searchToggleButtonRef}
-          />
+          <li className={st['Header__nav-item']}>
+            <button
+              ref={searchToggleButtonRef}
+              className={toggleSearchFieldBtnClasses}
+              type={'button'}
+              onClick={toggleSearchField}
+              aria-label={searchFieldMobileVisible ? 'Закрыть поиск' : 'Открыть поиск'}
+              aria-expanded={searchFieldMobileVisible}
+              aria-controls="movie-search"
+            >
+              <SearchImg aria-hidden="true" />
+            </button>
+          </li>
+          <li className={searchItemClasses}>
+            <SearchField
+              id="movie-search"
+              toggleSearchField={() => setSearchFieldMobileVisible(false)}
+              toggleButtonRef={searchToggleButtonRef}
+            />
+          </li>
           <li className={st['Header__nav-item']}>
             {isAuthenticated ? (
               <NavLink
@@ -87,14 +91,15 @@ export const Header: React.FC<IHeader> = ({ className }) => {
                 end={false}
                 onClick={handleProfileClick}
                 className={linkClasses}
+                aria-label={user?.name || 'Профиль'}
               >
                 <span className={st['Header__nav-item-title']}>{user?.name || 'Профиль'}</span>
-                <UserImg className={st['Header__nav-item-icon']} />
+                <UserImg className={st['Header__nav-item-icon']} aria-hidden="true" />
               </NavLink>
             ) : (
-              <NavLink to={routesEnum.AUTH} className={st['Header__nav-link']}>
+              <NavLink to={routesEnum.AUTH} className={st['Header__nav-link']} aria-label="Войти">
                 <span className={st['Header__nav-item-title']}>Войти</span>
-                <UserImg className={st['Header__nav-item-icon']} />
+                <UserImg className={st['Header__nav-item-icon']} aria-hidden="true" />
               </NavLink>
             )}
           </li>

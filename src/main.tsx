@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import { store } from '@/store';
 import { AuthInitializer } from '@/components/AuthInitializer';
 import { RouteErrorBoundary } from '@/components/ErrorBoundary';
+import { RouteLifecycle } from '@/components/RouteLifecycle';
 import './scss/style.scss';
 import App from './App.tsx';
 
@@ -12,11 +13,13 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <RouteErrorBoundary>
-          <AuthInitializer>
-            <App />
-          </AuthInitializer>
-        </RouteErrorBoundary>
+        <RouteLifecycle>
+          <RouteErrorBoundary>
+            <AuthInitializer>
+              <App />
+            </AuthInitializer>
+          </RouteErrorBoundary>
+        </RouteLifecycle>
       </BrowserRouter>
     </Provider>
   </StrictMode>

@@ -5,16 +5,25 @@ import st from './SocialButton.module.scss';
 
 export interface ISocialButtonProps {
   href: string;
+  label: string;
   icon: React.ReactNode;
   className?: string;
 }
 
-export const SocialButton: React.FC<ISocialButtonProps> = ({ href, icon, className }) => {
+export const SocialButton: React.FC<ISocialButtonProps> = ({ href, label, icon, className }) => {
   const classes = classNames(st.SocialButton, className);
 
   return (
-    <a href={href} target={'_blank'} className={classes}>
-      <span className={st['SocialButton__icon-wrapper']}>{icon}</span>
+    <a
+      href={href}
+      target={'_blank'}
+      rel={'noopener noreferrer'}
+      aria-label={label}
+      className={classes}
+    >
+      <span className={st['SocialButton__icon-wrapper']} aria-hidden="true">
+        {icon}
+      </span>
     </a>
   );
 };

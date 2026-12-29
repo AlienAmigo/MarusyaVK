@@ -13,6 +13,10 @@
   padding-bottom: 24px;
   backdrop-filter: blur(20px);
 
+  @include mx.vp-1024 {
+    gap: 2.5rem;
+  }
+
   &__logo-link {
     display: inline-flex;
     align-self: stretch;
@@ -40,11 +44,13 @@
     display: flex;
     align-items: center;
     width: 100%;
+    min-width: 0;
   }
 
   &__nav-list {
     display: flex;
     flex: 1;
+    min-width: 0;
     align-items: center;
     gap: 2.5rem;
     margin: 0;
@@ -52,7 +58,7 @@
     list-style: none;
 
     @include mx.vp-992 {
-      flex: 0;
+      flex: 0 0 auto;
       gap: 1.25rem;
       margin-left: auto;
     }
@@ -62,9 +68,6 @@
     font-size: 1.5rem;
     line-height: 2rem;
     color: var(--cl-white);
-
-    @include mx.vp-992 {
-    }
   }
 
   &__nav-link {
@@ -131,8 +134,10 @@
     }
   }
 
-  &__search-field {
+  &__search-item {
+    display: flex;
     flex: 1;
+    min-width: 0;
     margin-right: 2.5rem;
 
     @include mx.vp-992 {
@@ -142,7 +147,7 @@
       top: calc(100% - 0.75rem);
       left: var(--container-padding-sm);
       right: var(--container-padding-sm);
-      width: calc(100% - 2 * var(--container-padding-sm));
+      margin-right: 0;
     }
 
     &--visible-sm {

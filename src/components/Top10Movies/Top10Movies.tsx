@@ -37,6 +37,8 @@ export const Top10Movies: React.FC<ITop10MoviesProps> = ({ className }) => {
                 alt={item.title}
                 fallback={item.title}
                 theme={MovieCardThemeEnum.TOP10}
+                loading="lazy"
+                decoding="async"
               />
             </li>
           ))}
